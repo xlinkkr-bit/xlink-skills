@@ -22,7 +22,7 @@ AI 키는 비밀번호와 같습니다. 다른 사람에게 알려주거나 채�
 ### Claude Code (터미널)
 
 ```bash
-npx skills add <깃허브아이디>/xlink-skills --skill xlink-upload --agent claude-code
+npx skills add xlinkkr-bit/xlink-skills --skill xlink-upload --agent claude-code
 ```
 
 ## 3. 환경변수 설정 (Claude Code)
