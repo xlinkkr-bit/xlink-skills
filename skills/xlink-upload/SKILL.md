@@ -66,7 +66,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 | `content_th` | Threads용. **content가 500바이트(한글 약 160자)를 넘으면 반드시 짧은 버전을 만든다** |
 | `content_fb`, `content_yt`, `content_tt` | 선택. 채널별로 다르게 쓰고 싶을 때만 |
 | `title_youtube`(100자), `title_tiktok` | 영상일 때 권장 |
-| `reply` | 인스타 자동댓글. 해시태그를 캡션 대신 여기에 넣을 수 있음 |
+| `reply` | 인스타 자동댓글 1개. **본문에 넣고 남은 해시태그(6번째부터)만** 넣는다. … |
 | `reply_youtube` | 유튜브 검색 태그, 쉼표 구분 |
 | `content_type` | `image` 또는 `video` |
 | `scheduled_at` | "예약 업로드"일 때만. ISO 8601, 한국 시간(+09:00), 지금부터 5분 이후, 초는 `00`. 생략하면 등록만 되고 사용자가 XLINK에서 업로드 버튼을 눌러야 게시됨 |
