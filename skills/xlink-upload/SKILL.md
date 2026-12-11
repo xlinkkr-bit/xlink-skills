@@ -66,13 +66,27 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 | `content_th` | Threads용. **content가 500바이트(한글 약 160자)를 넘으면 반드시 짧은 버전을 만든다** |
 | `content_fb`, `content_yt`, `content_tt` | 선택. 채널별로 다르게 쓰고 싶을 때만 |
 | `title_youtube`(100자), `title_tiktok` | 영상일 때 권장 |
-| `reply` | 인스타 자동댓글 1개. **본문에 넣고 남은 해시태그(6번째부터)만** 넣는다. … |
+| `reply` | 인스타 자동댓글 1개. **본문에 넣고 남은 해시태그(6번째부터)만** 넣는다. 아래 '인스타그램 해시태그 나누기' 참고 |
 | `reply_youtube` | 유튜브 검색 태그, 쉼표 구분 |
 | `content_type` | `image` 또는 `video` |
 | `scheduled_at` | "예약 업로드"일 때만. ISO 8601, 한국 시간(+09:00), 지금부터 5분 이후, 초는 `00`. 생략하면 등록만 되고 사용자가 XLINK에서 업로드 버튼을 눌러야 게시됨 |
 | `schedule` | 채널별 다른 시각이 필요할 때 `{"tiktok": "now", "youtube": "2026-..."}` |
 | `tiktok` | 아래 참고 |
 | `accounts` | 다계정 `account_id` 배열 (프리미엄만) |
+
+**인스타그램 해시태그 나누기**
+
+해시태그는 본문(`content`)에 기본 5개를 넣고, 6번째부터는 자동댓글(`reply`)에 넣는다.
+
+1. 사용자가 개수를 말하면 그만큼 만든다(예: "태그 10개 넣어줘" → 10개). 말이 없으면 5개만 만든다.
+2. 가장 대표적인 태그 5개(브랜드·핵심 주제)를 골라 `content` 맨 끝에 빈 줄 하나를 두고 넣는다.
+3. 나머지(6번째부터)는 띄어쓰기로 이어 한 줄로 `reply`에 넣는다. 그러면 자동댓글이 1개 달린다.
+4. 태그가 5개 이하이면 모두 `content`에 넣고 `reply`는 비운다(필드를 넣지 않는다).
+5. 본문과 댓글에 같은 태그를 중복해서 넣지 않는다. 인스타그램은 게시물당 태그 30개까지만 허용하므로 전체 30개를 넘기지 않는다.
+6. 태그를 넣은 뒤에도 `content`는 2,200자 이하여야 한다.
+7. `reply`는 인스타그램 전용이다. 페이스북·스레드·틱톡 캡션(`content_fb`, `content_th`, `content_tt`)에는 채널에 맞게 태그를 따로 넣는다.
+
+예약 승인을 받거나 등록 결과를 알릴 때, 본문에 들어간 태그와 댓글에 들어간 태그를 나눠서 보여준다.
 
 **TikTok 설정**: 영상이고 TikTok이 연결돼 있으면 공개 범위(`PUBLIC_TO_EVERYONE` 모두 / `MUTUAL_FOLLOW_FRIENDS` 친구 / `SELF_ONLY` 나만)를 사용자에게 직접 고르게 한다. 광고·홍보 게시물이면 `commercial_content: true`와 함께 `brand_organic`(자사 브랜드) 또는 `branded_content`(대가를 받은 홍보)를 지정한다. 브랜디드 콘텐츠는 '나만' 공개가 불가하다.
 
