@@ -1,6 +1,6 @@
 ---
 name: "xlink-upload"
-description: "만든 인스타그램/SNS 게시물(이미지·영상 + 캡션)을 XLINK(xlink.kr) API로 업로드하거나 예약할 때 사용. 'xlink에 올려줘', '업로드해줘', '예약 업로드해줘', '업로드 상태 확인', 'xlink 사용법', 'xlink 연결 확인'에 반응."
+description: "만든 인스타그램/SNS 게시물(이미지·영상 + 캡션)을 XLINK(xlink.kr) API로 업로드하거나 예약하고, 게시물에 댓글 키워드 DM 자동발송을 설정할 때 사용. 'xlink에 올려줘', '업로드해줘', '예약 업로드해줘', 'DM 키워드 설정해줘', '자동 DM', '업로드 상태 확인', 'xlink 사용법', 'xlink 연결 확인'에 반응."
 ---
 
 # XLINK 자동 업로드
@@ -46,6 +46,7 @@ AI 키는 비밀번호와 같으니 채팅창에 붙여 넣지 말라고 꼭 함
 - "내일 낮 12시에 예약 업로드해줘": 정한 시각에 게시 (무료 회원은 예약 최대 3개)
 - "XLINK 연결 확인해줘": 계정·예약 한도 확인
 - "방금 올린 거 상태 확인해줘": 업로드 상태 확인
+- "이 게시물에 'DM' 댓글 달면 자동 DM 보내게 해줘": 댓글 키워드 DM 자동발송 설정
 
 안내는 5~8줄 안으로 짧게 하고, 사용자가 이미 아는 단계는 다시 말하지 않는다.
 
@@ -156,6 +157,76 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 ```
 
 `upload_state`가 `waiting`이면, 등록만 한 게시물은 사용자가 XLINK에서 업로드 버튼을 누르기를 기다리는 중이고, 예약한 게시물은 예약 시각을 기다리는 중이다. 반복해서 조회하지 말고 상태와 예약 시각만 알린다. `uploaded`가 되면 업로드가 끝난 것이다.
+
+## 7. DM 자동발송 키워드 예약
+
+XLINK에 등록한 게시물(`post_id`)에 "특정 댓글이 달리면 자동으로 DM을 보내는" 설정을 추가한다. 사용자가 요청했을 때만 한다. 게시물을 올린 직후라면 끝나면 보고에 "이 게시물에 댓글 키워드 DM도 설정할 수 있어요"라고 한 줄 알려준다. 업로드 전·후 게시물 모두 설정할 수 있다.
+
+### 1) 등록 가능 여부 먼저 확인
+
+```bash
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/posts/<post_id>/dm-keywords
+```
+
+- `permissions.instagram_ok`가 `false`면 `instagram_message`를 그대로 알리고 멈춘다. (인스타그램 인증이 만료되면 키워드를 등록할 수 없다. XLINK에서 인스타그램을 다시 연결하라고 안내)
+- `permissions.max_links`를 기억한다. 프리미엄 또는 프로필 링크 인증 회원은 3, 아니면 1이다.
+- 404면 이 사이트에 그 게시물이 없는 것이다. post_id를 다시 확인한다.
+
+### 2) 사용자에게 고르게 할 것 (모르는 것만 한 번에 묻는다)
+
+| 항목 | 선택지 | 기본값 |
+|---|---|---|
+| 키워드 | 댓글에 어떤 말이 달리면 DM을 보낼지 (예: 정보, 가격) | 없음(꼭 물음) |
+| 매칭 방식 `match_type` | `0` 댓글이 키워드와 **정확히 같을 때** / `1` 댓글 **문장 안에 키워드가 들어 있을 때** / `2` **모든 댓글** | 사용자가 말하지 않으면 물음 |
+| DM 타입 `dm_type` | `text` 텍스트 / `image` 이미지(1~9장) / `carousel` 캐러셀(메인 이미지 + 타이틀 + 내용 + 버튼) | `text` |
+| DM 발신 대상 `send_type` | `all` 모두 전송 / `follow` 팔로워에게만 / `follow_send` 팔로우별 전송(비팔로워는 'XLINK 비팔로워 관리'에 설정된 DM) | `all` |
+| DM 내용 `content` | 텍스트·캐러셀은 필수, 1000자 이하 (900자 이하 권장) | 사용자가 없으면 게시물 내용으로 초안 |
+| 버튼(링크) `buttons` | `[{name, link}]`. link가 `http`로 시작하면 링크, 아니면 그 말을 DM 키워드로 보냄. **`max_links`개까지만** | 없음 |
+| 댓글 자동 답글 `reply` | 댓글에 달 답글 문장(여러 개면 랜덤) | 아래 참고 |
+
+- 이미 번호를 알고 있는 사용자가 아니면 코드값(0/1/2, all 등) 대신 말로 물어본다.
+- 사용자가 링크를 `max_links`보다 많이 주면 "현재 회원은 링크 1개만 넣을 수 있어요. 프로필 링크 인증 또는 프리미엄이면 3개까지 돼요"라고 알리고 어느 것을 남길지 묻는다.
+- **댓글 자동 답글**: 사용자가 문장을 주면 그대로 쓴다. 주지 않았으면 게시물과 키워드에 맞는 짧은 답글 2~3개를 **추천해서 보여주고** 쓸지 확인한다(예: "DM 보내드렸어요! 📩", "DM함을 확인해 주세요 😊"). 사용자가 답글을 원하지 않으면 `reply.use = false`.
+- 이미지·캐러셀 DM의 이미지는 사용자가 준 것 또는 이번에 만든 카드뉴스 중에서 고른다(JPG 권장, 8MB 이하).
+
+### 3) 보내기 전 확인
+
+DM은 고객에게 자동으로 나가므로, 보내기 전에 아래를 한 번에 보여주고 승인("좋아", "등록해줘")을 받는다.
+- 키워드와 매칭 방식(말로), DM 타입, 발신 대상
+- DM 내용 전문, 버튼 이름과 링크, 이미지 파일
+- 댓글 자동 답글 문장 (또는 사용 안 함)
+
+### 4) 등록
+
+JSON은 Python으로 파일에 쓴다.
+
+```python
+import json
+from pathlib import Path
+dm = {
+    "match_type": 1,
+    "keywords": ["정보", "가격"],
+    "dm_type": "text",
+    "send_type": "all",
+    "content": "안녕하세요! 요청하신 정보 보내드려요 🙌",
+    "buttons": [{"name": "상세페이지", "link": "https://xlink.kr"}],
+    "reply": {"use": True, "texts": ["DM 보내드렸어요! 📩"]},
+}
+Path("dm.json").write_text(json.dumps(dm, ensure_ascii=False), encoding="utf-8")
+```
+
+```bash
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     -F "data=<dm.json" \
+     https://xlink.kr/api/v1/posts/<post_id>/dm-keywords
+# 캐러셀: -F photo_main=@main.jpg   /   이미지 DM: -F photo1=@a.jpg -F photo2=@b.jpg ...
+```
+
+같은 요청을 두 번 보내면 키워드가 두 번 등록되므로, 실패했을 때만 원인을 고친 뒤 다시 보낸다. 5xx나 연결 오류면 다시 보내기 전에 GET으로 이미 등록됐는지 확인한다.
+
+### 5) 결과 알리기
+
+`keyword_id`, 키워드와 매칭 방식(`match_type_label`), DM 타입, 발신 대상, 버튼 수, 답글 수를 3~4줄로 알리고, `admin_url`(XLINK DM 설정 화면)을 주어 직접 확인·수정할 수 있게 한다. `warnings`가 있으면 그대로 알린다. 422 `validation_failed`면 `fields`의 이유를 사용자에게 말로 설명하고 고칠 값을 묻는다.
 
 ## 오류 처리
 
