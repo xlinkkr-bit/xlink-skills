@@ -61,7 +61,8 @@ AI 키는 비밀번호와 같으니 채팅창에 붙여 넣지 말라고 꼭 함
 - "XLINK 연결 확인해줘": 연동된 XLINK 주소와 인스타그램·페이스북 계정, 예약 한도 확인
 - "카페로 올려줘": 사이트를 여러 개 관리할 때 `xlink.cafe.env` 키로 올림
 - "방금 올린 거 상태 확인해줘": 업로드 상태 확인
-- "이 게시물에 'DM' 댓글 달면 자동 DM 보내게 해줘": 댓글 키워드 DM 자동발송 설정
+- "이 게시물에 'DM' 댓글 달면 자동 DM 보내게 해줘": 댓글 키워드 DM 자동발송 설정 (인스타그램)
+- "페이스북에도 같은 DM 설정해줘": 페이스북 게시물 댓글 DM 설정
 
 안내는 5~8줄 안으로 짧게 하고, 사용자가 이미 아는 단계는 다시 말하지 않는다.
 
@@ -196,19 +197,27 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 
 ## 7. DM 자동발송 키워드 예약
 
-XLINK에 등록한 게시물(`post_id`)에 "특정 댓글이 달리면 자동으로 DM을 보내는" 설정을 추가한다. 사용자가 요청했을 때만 한다. 게시물을 올린 직후라면 끝나면 보고에 "이 게시물에 댓글 키워드 DM도 설정할 수 있어요"라고 한 줄 알려준다. 업로드 전·후 게시물 모두 설정할 수 있다.
+XLINK에 등록한 게시물(`post_id`)에 "특정 댓글이 달리면 자동으로 DM을 보내는" 설정을 추가한다. **인스타그램과 페이스북** 둘 다 된다. 사용자가 요청했을 때만 한다. 게시물을 올린 직후라면 끝나면 보고에 "이 게시물에 댓글 키워드 DM도 설정할 수 있어요"라고 한 줄 알려준다. 업로드 전·후 게시물 모두 설정할 수 있다.
 
 **동작 방식** (처음 설정할 때, 그리고 등록 전 확인할 때 사용자에게 이렇게 알려준다)
 > 게시물에 키워드 댓글이 달리면, **그 댓글 하나에 대해 답글과 DM이 한 번씩만** 발송돼요. 같은 댓글에 여러 번 보내지는 않아요.
 > 이 기능은 Meta(인스타그램·페이스북)가 **공식 API로 제공하는 기능**이에요.
 
+**채널 고르기**
+- 사용자가 "페이스북 DM", "페북에도"라고 하면 `channel: "facebook"`, 말이 없으면 인스타그램(`channel` 생략)이다.
+- "인스타랑 페북 둘 다"라고 하면 같은 내용으로 두 번 등록한다(인스타 한 번, 페이스북 한 번). 확인도 한 번에 받는다.
+- 페이스북은 팔로워 여부를 확인할 수 없어서 **발신 대상은 항상 '모두 전송'**이다. 페이스북만 설정할 때는 발신 대상을 묻지 않고, 사용자가 팔로워만 보내 달라고 하면 "페이스북은 팔로워 여부를 확인할 수 없어서 모두에게 보내져요"라고 알려준다.
+- 그 밖의 항목(키워드, 매칭 방식, DM 타입, 내용, 버튼, 답글, 링크 개수)은 인스타그램과 같다.
+
 ### 1) 등록 가능 여부 먼저 확인
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/posts/<post_id>/dm-keywords
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" "https://xlink.kr/api/v1/posts/<post_id>/dm-keywords"
+# 페이스북: "https://xlink.kr/api/v1/posts/<post_id>/dm-keywords?channel=facebook"
 ```
 
-- `permissions.instagram_ok`가 `false`면 `instagram_message`를 그대로 알리고 멈춘다. (인스타그램 인증이 만료되면 키워드를 등록할 수 없다. XLINK에서 인스타그램을 다시 연결하라고 안내)
+- `permissions.channel_ok`가 `false`면 `channel_message`를 그대로 알리고 멈춘다. (인스타그램·페이스북 인증이 만료됐거나 연결이 안 돼 있으면 키워드를 등록할 수 없다. XLINK에서 다시 연결하라고 안내)
+- 404 `content_not_found`면 이 게시물이 그 채널(예: 페이스북)에 등록되는 게시물이 아닐 수 있다. 사용자에게 알리고 XLINK에서 확인하라고 한다.
 - `permissions.max_links`를 기억한다. 프리미엄 또는 프로필 링크 인증 회원은 3, 아니면 1이다.
 - 404면 이 사이트에 그 게시물이 없는 것이다. post_id를 다시 확인한다.
 
@@ -219,7 +228,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 | 키워드 | 댓글에 어떤 말이 달리면 DM을 보낼지 (예: 정보, 가격) | 없음(꼭 물음) |
 | 매칭 방식 `match_type` | `0` 댓글이 키워드와 **정확히 같을 때** / `1` 댓글 **문장 안에 키워드가 들어 있을 때** / `2` **모든 댓글** | 사용자가 말하지 않으면 물음 |
 | DM 타입 `dm_type` | `text` 텍스트 / `image` 이미지(1~9장) / `carousel` 캐러셀(메인 이미지 + 타이틀 + 내용 + 버튼) | `text` |
-| DM 발신 대상 `send_type` | `all` 모두 전송 / `follow` 팔로워에게만 / `follow_send` 팔로우별 전송(비팔로워는 'XLINK 비팔로워 관리'에 설정된 DM) | `all` |
+| DM 발신 대상 `send_type` | `all` 모두 전송 / `follow` 팔로워에게만 / `follow_send` 팔로우별 전송(비팔로워는 'XLINK 비팔로워 관리'에 설정된 DM). **페이스북은 `all`만** | `all` |
 | DM 내용 `content` | 텍스트·캐러셀은 필수, 1000자 이하 (900자 이하 권장) | 사용자가 없으면 게시물 내용으로 초안 |
 | 버튼(링크) `buttons` | `[{name, link}]`. link가 `http`로 시작하면 링크, 아니면 그 말을 DM 키워드로 보냄. **`max_links`개까지만** | 없음 |
 | 댓글 자동 답글 `reply` | 댓글에 달 답글 문장(여러 개면 랜덤) | 아래 참고 |
@@ -235,7 +244,7 @@ DM은 고객에게 자동으로 나가므로, 보내기 전에 아래를 한 번
 - 키워드와 매칭 방식(말로), DM 타입, 발신 대상
 - DM 내용 전문, 버튼 이름과 링크, 이미지 파일
 - 댓글 자동 답글 문장 (또는 사용 안 함)
-- 연동된 인스타그램 계정(@사용자명)
+- 채널(인스타그램/페이스북)과 연동 계정(인스타그램 @사용자명, 페이스북 페이지명)
 - 동작 방식 한 줄: 댓글 하나당 답글·DM 한 번씩, Meta 공식 API 기능
 
 ### 4) 등록
@@ -246,6 +255,7 @@ JSON은 Python으로 파일에 쓴다.
 import json
 from pathlib import Path
 dm = {
+    # "channel": "facebook",   # 페이스북 DM일 때만
     "match_type": 1,
     "keywords": ["정보", "가격"],
     "dm_type": "text",
@@ -268,7 +278,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 
 ### 5) 결과 알리기
 
-`keyword_id`, 키워드와 매칭 방식(`match_type_label`), DM 타입, 발신 대상, 버튼 수, 답글 수를 3~4줄로 알리고, `admin_url`(XLINK DM 설정 화면)을 주어 직접 확인·수정할 수 있게 한다. `warnings`가 있으면 그대로 알린다. 422 `validation_failed`면 `fields`의 이유를 사용자에게 말로 설명하고 고칠 값을 묻는다.
+`keyword_id`, 채널, 키워드와 매칭 방식(`match_type_label`), DM 타입, 발신 대상, 버튼 수, 답글 수를 3~4줄로 알리고, `admin_url`(XLINK DM 설정 화면)을 주어 직접 확인·수정할 수 있게 한다. `warnings`가 있으면 그대로 알린다. 422 `validation_failed`면 `fields`의 이유를 사용자에게 말로 설명하고 고칠 값을 묻는다.
 
 ## 오류 처리
 
