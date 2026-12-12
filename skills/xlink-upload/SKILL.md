@@ -1,6 +1,6 @@
 ---
 name: "xlink-upload"
-description: "만든 인스타그램/SNS 게시물(이미지·영상 + 캡션)을 XLINK(xlink.kr) API로 업로드하거나 예약하고, 게시물에 댓글 키워드 DM 자동발송을 설정할 때 사용. 'xlink에 올려줘', '업로드해줘', '예약 업로드해줘', 'DM 키워드 설정해줘', '자동 DM', '업로드 상태 확인', 'xlink 사용법', 'xlink 연결 확인'에 반응."
+description: "만든 인스타그램/SNS 게시물(이미지·영상 + 캡션)을 XLINK(xlink.kr) API로 업로드하거나 예약하고, 새 게시물이나 이미 올라간 인스타그램·페이스북 게시물(주소)에 댓글 키워드 DM 자동발송을 설정할 때 사용. 'xlink에 올려줘', '업로드해줘', '예약 업로드해줘', 'DM 키워드 설정해줘', '자동 DM', '업로드 상태 확인', 'xlink 사용법', 'xlink 연결 확인'에 반응."
 ---
 
 # XLINK 자동 업로드
@@ -63,6 +63,7 @@ AI 키는 비밀번호와 같으니 채팅창에 붙여 넣지 말라고 꼭 함
 - "방금 올린 거 상태 확인해줘": 업로드 상태 확인
 - "이 게시물에 'DM' 댓글 달면 자동 DM 보내게 해줘": 댓글 키워드 DM 자동발송 설정 (인스타그램)
 - "페이스북에도 같은 DM 설정해줘": 페이스북 게시물 댓글 DM 설정
+- "https://www.instagram.com/p/… 이 게시물 엑스링크에 DM설정해줘": 이미 SNS에 올라간 게시물을 불러와 DM 설정
 
 안내는 5~8줄 안으로 짧게 하고, 사용자가 이미 아는 단계는 다시 말하지 않는다.
 
@@ -279,6 +280,49 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 ### 5) 결과 알리기
 
 `keyword_id`, 채널, 키워드와 매칭 방식(`match_type_label`), DM 타입, 발신 대상, 버튼 수, 답글 수를 3~4줄로 알리고, `admin_url`(XLINK DM 설정 화면)을 주어 직접 확인·수정할 수 있게 한다. `warnings`가 있으면 그대로 알린다. 422 `validation_failed`면 `fields`의 이유를 사용자에게 말로 설명하고 고칠 값을 묻는다.
+
+## 8. 이미 올라간 SNS 게시물 불러와 DM 설정
+
+사용자가 인스타그램·페이스북 **게시물 주소**를 주고 DM 설정을 요청하면(예: "https://www.instagram.com/p/Dgx8CjLktLm/ 이 게시물 엑스링크에 DM설정해줘"), 그 게시물을 XLINK에 불러온 뒤 '7. DM 자동발송 키워드 예약'과 같은 방법으로 설정한다. 스레드는 DM 기능이 없어 지원하지 않는다고 알려준다.
+
+### 1) 불러오기
+
+```bash
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     -H "Content-Type: application/json" \
+     -d '{"url": "https://www.instagram.com/p/Dgx8CjLktLm/?img_index=1"}' \
+     https://xlink.kr/api/v1/feeds/import
+```
+
+- 주소로 채널(인스타그램/페이스북)을 자동으로 정한다. 주소에 작은따옴표가 있으면 Python으로 JSON 파일을 만들어 `-d @feed.json`으로 보낸다.
+- XLINK에 이미 저장된 게시물이면 그대로 돌려준다(`saved: false`). 없으면 연동된 계정의 최근 게시물에서 찾아 저장한다(`saved: true`). 몇 번 보내도 같은 게시물이 두 번 저장되지 않는다.
+- 응답의 `content_uid`, `caption`, `posted_at`으로 어떤 게시물인지 사용자에게 한 줄로 보여준다. (예: "12월 1일 게시물 '○○○…'을 XLINK에 불러왔어요")
+- 회원 등급별로 찾는 범위가 다르다. 응답의 `tier_label`, `search_limit`을 참고한다.
+
+  | 등급 | 불러와 DM 설정할 수 있는 범위 |
+  |---|---|
+  | 일반 | 최근 게시물 **20개** |
+  | 프로필 링크 인증 | 최근 게시물 **40개** |
+  | 프리미엄 | 최근 게시물 **200개** |
+
+- 404 `feed_not_found`면 응답의 `message`를 그대로 알려준다. 범위 밖의 오래된 게시물이거나 연동된 계정의 게시물이 아닐 수 있다.
+- 422 `instagram_expired`/`facebook_expired`/`..._not_connected`면 XLINK에서 연동을 갱신·연결하라고 안내하고 멈춘다. 502 `sns_api_error`면 메시지를 알리고, 토큰 만료라면 연동 갱신을 안내한다.
+- 페이스북 짧은 공유 주소(`facebook.com/share/…`)로 실패하면, 게시물을 열어 주소창의 전체 주소를 달라고 한다.
+
+### 2) DM 설정
+
+불러온 게시물은 `post_id`가 아니라 `content_uid`로 설정한다. 나머지(확인할 항목, 동작 방식 안내, 보내기 전 승인, 결과 알리기)는 '7. DM 자동발송 키워드 예약'과 똑같다.
+
+```bash
+# 등록 가능 여부
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" "https://xlink.kr/api/v1/contents/<content_uid>/dm-keywords"
+# 페이스북: ".../contents/<content_uid>/dm-keywords?channel=facebook"
+
+# 등록 (dm.json 형식은 7번과 같음. 페이스북이면 "channel": "facebook" 포함)
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     -F "data=<dm.json" \
+     https://xlink.kr/api/v1/contents/<content_uid>/dm-keywords
+```
 
 ## 오류 처리
 
