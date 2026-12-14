@@ -1,6 +1,6 @@
 ---
 name: "xlink-upload"
-description: "만든 인스타그램/SNS 게시물(이미지·영상 + 캡션)을 XLINK(xlink.kr) API로 업로드하거나 예약하고, 새 게시물이나 이미 올라간 인스타그램·페이스북 게시물(주소)에 댓글 키워드 DM 자동발송을 설정하고, 프로필 링크의 프로필·SNS 링크 버튼·블록(링크·배너·상품·영상·일정)·하단 고정메뉴·SEO를 추가·수정할 때 사용. 'xlink에 올려줘', '업로드해줘', '예약 업로드해줘', 'DM 키워드 설정해줘', '자동 DM', '업로드 상태 확인', 'xlink 사용법', 'xlink 연결 확인', 'SNS 링크 추가해줘', '블록 추가해줘', '배너 추가해줘'에 반응."
+description: "만든 인스타그램/SNS 게시물(이미지·영상 + 캡션)을 XLINK(xlink.kr) API로 업로드하거나 예약하고, 새 게시물이나 이미 올라간 인스타그램·페이스북 게시물(주소)에 댓글 키워드 DM 자동발송을 설정하고, 프로필 링크의 프로필·SNS 링크 버튼·블록(링크·배너·상품·영상·일정)·하단 고정메뉴·SEO를 추가·수정할 때 사용. 'xlink에 올려줘', '업로드해줘', '예약 업로드해줘', 'DM 키워드 설정해줘', '자동 DM', '업로드 상태 확인', 'xlink 사용법', 'xlink 연결 확인', 'SNS 링크 추가해줘', '블록 추가해줘', '배너 추가해줘', '블록 디자인 바꿔줘'에 반응."
 ---
 
 # XLINK 자동 업로드
@@ -554,6 +554,36 @@ curl -sS "${H[@]}" -F "data=<nav.json" https://xlink.kr/api/v1/navbar/<uid>
 - 결과로 바뀐 블록·항목(이름·링크·이미지 주소)을 보여주고, `warnings`가 있으면 알린다(예: 블록이 숨김 상태).
 - 블록 변경과 항목 변경, 하단 고정메뉴는 각각 바꾼 뒤 60초 동안 다시 바꿀 수 없다(429 `cooldown`). 항목 여러 개는 `items` 배열로 한 번에 보낸다.
 - 409 `block_not_empty`: 항목이 있는 블록이다. 항목 개수를 알리고, 사용자가 함께 지우기를 승인했을 때만 `?with_items=1`로 다시 보낸다.
+
+### 5) 블록 디자인 바꾸기
+
+"버튼 색 바꿔줘", "이미지형으로 바꿔줘", "한 줄에 2개씩 보여줘", "가운데 정렬해줘" 같은 요청이다.
+
+```bash
+# 지금 디자인(design)과 이 블록에서 바꿀 수 있는 항목(design_options) 보기
+curl -sS "${H[@]}" https://xlink.kr/api/v1/blocks/<uid>
+# 바꾸기 (바꿀 값만) {"design": {"style": "btn", "button_color": "#7C3AED", "font_color": "#ffffff", "align": "center"}}
+curl -sS "${H[@]}" -F "data=<design.json" https://xlink.kr/api/v1/blocks/<uid>
+```
+
+| 항목 | 값 |
+|---|---|
+| `style` | `text`(텍스트) `img`(이미지) `btn`(버튼), 인스타그램은 `gallery`도 |
+| `image_ratio` | `original` `1:1` `4:3` `3:4` `16:9` `9:16` |
+| `text_style` | `image`(이미지 사용) `full_image`(꽉찬 이미지) `text_only`(텍스트만) |
+| `image_shape` | `none` `cover`(이미지 채우기) `round`(원형 테두리) |
+| `background_color` `font_color` `button_color` | `#7C3AED`, `rgb(…)`, `hsl(…)`, 빈 값이면 기본색 |
+| `align` | `left` `center` `right` |
+| `title_position` | `separate`(분리형) `overlap_bottom`(하단 겹침형) `overlap_center`(중앙 겹침형) |
+| `mobile_columns` / `pc_columns` | 한 줄에 보이는 개수 |
+| `mobile_margin` / `pc_margin` | 위쪽 간격 px (0~200, 10 단위) |
+| `slide_style` / `slide_effect` | 슬라이드만: 1~7 / `slide` `fade` `flip` |
+| `divider_style` | 구분선만: 1~8 |
+| `post_count` | 인스타그램만: 보여줄 게시물 수 |
+
+- 블록 종류마다 바꿀 수 있는 항목이 다르다. 먼저 `design_options`를 보고 그 안에서만 고른다. 없는 항목을 원하면 그 블록에서는 안 된다고 알린다.
+- 색 이름("보라색", "브랜드 색")으로 말하면 색 값으로 바꿔 보여주고 확인받는다. 글자색과 배경색이 비슷해 글자가 안 보일 것 같으면 알려준다.
+- 보내기 전에 **지금 → 바꿀 값**을 보여주고 승인을 받는다. 블록 변경과 같은 대기 시간(60초)이 적용되니 여러 값은 한 번에 보낸다.
 
 ## 오류 처리
 
