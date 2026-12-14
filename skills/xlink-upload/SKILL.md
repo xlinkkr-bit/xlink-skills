@@ -75,7 +75,7 @@ AI 키는 비밀번호와 같으니 채팅창에 붙여 넣지 말라고 꼭 함
 curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/me
 ```
 
-`premium`, `reserve_limit`, `reserve_used`를 기억한다. 무료 회원은 예약이 최대 3개다. 사용자가 다계정 업로드를 원하고 premium이면 `GET /api/v1/accounts`로 계정 목록(`account_id`)을 받아 고르게 한다.
+`premium`, `reserve_limit`, `reserve_used`를 기억한다. 무료 회원은 업로드를 기다리는 예약이 최대 `reserve_limit`개다. 사용자가 다계정 업로드를 원하고 premium이면 `GET /api/v1/accounts`로 계정 목록(`account_id`)을 받아 고르게 한다.
 
 ### 연동 계정 안내 (업로드·예약·DM 설정 전)
 
@@ -198,7 +198,26 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/posts/<post_id>
 ```
 
-`upload_state`가 `waiting`이면, 등록만 한 게시물은 사용자가 XLINK에서 업로드 버튼을 누르기를 기다리는 중이고, 예약한 게시물은 예약 시각을 기다리는 중이다. 반복해서 조회하지 말고 상태와 예약 시각만 알린다. `uploaded`가 되면 업로드가 끝난 것이다.
+`upload_state`가 `waiting`이면, 등록만 한 게시물은 사용자가 XLINK에서 업로드 버튼을 누르기를 기다리는 중이고, 예약한 게시물은 예약 시각을 기다리는 중이다. 반복해서 조회하지 말고 상태와 예약 시각만 알린다. **예약한 채널이 모두 올라가야** `uploaded`가 된다. 한 채널이라도 대기·업로드 중·오류면 `waiting`이다.
+
+`channels`에 예약했거나 이미 올라간 채널만 채널별로 나온다. 채널마다 `state`(`uploaded` 업로드 완료 / `scheduled` 예약 대기 / `uploading` 업로드 중 / `error` 오류 / `deleted` 삭제됨), `label`, `scheduled_at`, `link`가 있다. `progress`는 `{"uploaded": 2, "total": 3, "error": 1}`처럼 완료 수를 알려준다. 오류 채널이 있으면 "XLINK 관리자 화면에서 그 채널만 다시 업로드해 주세요"라고 안내한다.
+
+**예약 내역 보기** ("예약 내역 보여줘", "예약 확인해줘"):
+
+```bash
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" "https://xlink.kr/api/v1/posts?status=waiting&limit=20"
+```
+
+- `status`: `waiting`(업로드 대기·오류 포함) / `uploaded`(모두 완료) / `all`(기본값). `page`, `limit`(최대 50)로 나눠 본다.
+- 관리자 화면에서 건 예약도 함께 나온다. 응답의 `reserve_used`는 지금 대기 중인 예약 수다.
+- 게시물마다 제목, 진행(2/3), 채널별 상태를 표로 보여준다. 예:
+
+| 게시물 | 인스타 | 페이스북 | 틱톡 |
+|---|---|---|---|
+| 겨울 신메뉴 (2/3) | ✅ 완료 | ✅ 완료 | ⚠️ 오류 |
+| 내일 이벤트 (0/2) | ⏰ 12-15 09:00 | | ⏰ 12-15 09:00 |
+
+**무료 회원 예약 한도**: 업로드를 기다리는 예약은 최대 `reserve_limit`개다(날짜와 상관없이 대기 중인 개수). 예약한 채널이 모두 올라가야 한 자리가 비고, 오류가 난 채널이 있으면 그 예약은 계속 대기로 센다(예약 시각 3일이 지나면 세지 않음).
 
 ## 7. DM 자동발송 키워드 예약
 
