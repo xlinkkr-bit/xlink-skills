@@ -1,6 +1,6 @@
 ---
 name: "xlink-upload"
-description: "만든 인스타그램/SNS 게시물(이미지·영상 + 캡션)을 XLINK(xlink.kr) API로 업로드하거나 예약하고, 새 게시물이나 이미 올라간 인스타그램·페이스북 게시물(주소)에 댓글 키워드 DM 자동발송을 설정하고, 프로필 링크의 프로필과 SEO를 수정할 때 사용. 'xlink에 올려줘', '업로드해줘', '예약 업로드해줘', 'DM 키워드 설정해줘', '자동 DM', '업로드 상태 확인', 'xlink 사용법', 'xlink 연결 확인'에 반응."
+description: "만든 인스타그램/SNS 게시물(이미지·영상 + 캡션)을 XLINK(xlink.kr) API로 업로드하거나 예약하고, 새 게시물이나 이미 올라간 인스타그램·페이스북 게시물(주소)에 댓글 키워드 DM 자동발송을 설정하고, 프로필 링크의 프로필·SNS 링크 버튼·블록(링크·배너·상품·영상·일정)·하단 고정메뉴·SEO를 추가·수정할 때 사용. 'xlink에 올려줘', '업로드해줘', '예약 업로드해줘', 'DM 키워드 설정해줘', '자동 DM', '업로드 상태 확인', 'xlink 사용법', 'xlink 연결 확인', 'SNS 링크 추가해줘', '블록 추가해줘', '배너 추가해줘'에 반응."
 ---
 
 # XLINK 자동 업로드
@@ -407,6 +407,154 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 - 바꾼 뒤 카카오톡·페이스북 공유 미리보기는 캐시 때문에 바로 안 바뀔 수 있으니, 공유 디버거에서 새로고침하라고 한 줄 알려준다.
 - 프로필과 마찬가지로 바꾼 뒤 일정 시간 안에는 다시 바꿀 수 없다(429 `cooldown`).
 
+## 11. 프로필 링크: SNS 링크 버튼 추가·수정·삭제
+
+프로필 링크 화면에 보이는 SNS 링크 버튼(인스타그램, 유튜브, 카카오, 전화, 메일 등)이다. PC에서는 화면 오른쪽 가운데에 고정되고, 모바일에서는 오른쪽 아래 공유 아이콘을 누르면 보인다. 버튼 이미지는 올리지 않고 **XLINK 아이콘 목록에서 고른다.**
+
+### 1) 목록 먼저 보여주기
+
+```bash
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/snslinks
+```
+
+- 목록을 `순서 · uid · 노출/숨김 · 버튼 이름 · 링크 주소 · 아이콘` 형태로 보여준다. 수정·삭제할 때 사용자가 uid를 말하지 않았으면 목록에서 고르게 한다.
+- `snslink_enabled`가 `false`면 SNS 링크 기능이 꺼져 있어 방문자에게 보이지 않는다고 알린다(관리자 화면 [디자인 > SNS링크]의 스위치로 켬).
+
+### 2) 아이콘 고르기
+
+```bash
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/snslinks/icons
+```
+
+- 그룹: SNS 아이콘(컬러), SNS 아이콘(흑백), 사이트 아이콘, 쇼핑몰 아이콘, 기타 아이콘. 각 아이콘에 `icon`(파일 이름), `name`, `url`이 있다.
+- 사용자가 아이콘을 정하지 않았으면 링크 주소에 맞는 아이콘을 추천한다(예: instagram.com → `ic_instargram2.png`, youtube.com → `ic_youtube3.png`, `tel:` → `ic_tel_black.png`, `mailto:` → `ic_mail_fill.svg`, 내 XLINK → `ic_xlink_ci.png`). 같은 사이트 아이콘이 여러 개면 컬러/흑백 중 무엇이 좋은지 물어도 된다.
+- 목록에 없는 아이콘은 쓸 수 없다(422). 몇몇 흑백 아이콘은 서버 DB 칸 길이 때문에 거절될 수 있으니, 그러면 같은 사이트의 다른 아이콘을 추천한다.
+
+### 3) 링크 주소 규칙
+
+- 웹 주소는 `https://`를 포함한 주소 전체. 사용자가 `instagram.com/abc`처럼 말하면 `https://`를 붙인다.
+- 전화는 `tel:01012345678`, 문자는 `sms:01012345678`, 메일은 `mailto:help@example.com`.
+- 인스타그램·유튜브 등 계정 주소는 사용자가 준 아이디로 만든다(`https://www.instagram.com/아이디`). 아이디를 모르면 지어내지 말고 묻는다. 연동 계정 안내(`/connection`)의 인스타그램 사용자명을 쓸지 물어볼 수 있다.
+
+### 4) 보내기 전 확인
+
+SNS 링크는 방문자에게 바로 보이므로 보내기 전에 보여주고 승인을 받는다.
+- 추가: 버튼마다 `이름 · 링크 주소 · 아이콘 · 노출 여부`
+- 수정: 바뀌는 항목만 **지금 → 바꿀 값**
+- 삭제: 지울 버튼(이름·주소)과 **"삭제하면 되돌릴 수 없어요"**를 알리고 명시적인 승인을 받는다. 다시 쓸 수도 있으면 삭제 대신 숨김을 제안한다.
+
+### 5) 보내기
+
+`snslink.json`은 Python으로 쓴다.
+
+```bash
+# 추가 (하나)  {"title": "인스타그램", "link_url": "https://www.instagram.com/xlink_kr", "icon": "ic_instargram2.png"}
+# 추가 (여러 개, 한 번에 10개까지)  {"links": [{...}, {...}]}
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     -F "data=<snslink.json" https://xlink.kr/api/v1/snslinks
+# 수정·숨김 (바꿀 값만)  {"title": "새 이름"} / {"link_url": "https://…"} / {"icon": "ic_youtube3.png"} / {"display": "hide"} / {"display": "show"}
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     -F "data=<snslink.json" https://xlink.kr/api/v1/snslinks/<uid>
+# 삭제 (승인 받은 뒤에만)
+curl -sS -X DELETE -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     https://xlink.kr/api/v1/snslinks/<uid>
+# 순서 바꾸기: 원하는 순서대로 uid. 빠진 버튼은 원래 순서대로 뒤에 붙는다  {"uids": [957, 954, 955]}
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     -F "data=<order.json" https://xlink.kr/api/v1/snslinks/order
+```
+
+- 여러 개를 추가할 때는 `links` 배열로 **한 번에** 보낸다(따로 보내면 대기 시간에 걸린다). 하나라도 틀리면 아무것도 저장되지 않는다.
+- `DELETE`가 막힌 환경이면 `POST https://xlink.kr/api/v1/snslinks/<uid>/delete`를 쓴다.
+- `warnings`가 있으면 그대로 알린다. 결과로 바뀐 목록(순서·이름·주소·아이콘)을 보여준다.
+- 프로필과 같이 바꾼 뒤 일정 시간(기본 60초) 안에는 다시 바꿀 수 없다(429 `cooldown`).
+
+## 12. 프로필 링크: 블록 그룹과 블록 안 항목
+
+프로필 링크 화면은 탭(홈 등) 안에 **블록(그룹)**이 위에서 아래로 쌓인 구조다. 블록마다 종류가 있고, 종류에 따라 안에 링크·배너·상품·영상·일정을 넣는다.
+
+### 1) 지금 구성 먼저 보기
+
+```bash
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" "https://xlink.kr/api/v1/blocks"
+# 블록 하나와 안의 항목
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/blocks/<uid>
+```
+
+- 탭별로 `순서 · uid · 종류 · 제목 · 노출/숨김 · 항목 수`를 보여준다. 고칠 블록·항목을 사용자가 uid로 말하지 않았으면 목록에서 고르게 한다.
+- `managed_by_api: false`인 블록(문서·스토리 등)은 관리자 화면에서 관리하라고 안내한다.
+
+### 2) 추가할 수 있는 블록 (이것만 안내한다)
+
+| 블록 | `type` | 안에 넣는 것 |
+|---|---|---|
+| 텍스트링크 | `banner_txt` | 이름 + 링크 버튼 (새창·내부·링크/계좌 복사·비즈니스문의), 아이콘 또는 이미지 |
+| 슬라이드 배너 | `banner_slide` | 배너 이미지 (PC·모바일 둘 다 필수), 링크, 노출 기간 |
+| 리스트 배너 | `banner_list` | 슬라이드와 같음 |
+| 상품링크(쿠팡/네이버등) | `banner_glink` | 상품명, 상품 링크, 판매가, 상품 이미지(파일 또는 주소) |
+| 유튜브링크 | `banner_movie` | 제목, 유튜브 주소 |
+| 인스타그램 연동 | `banner_insta` | 없음 (연동된 인스타 게시물이 자동으로 보임) |
+| 캘린더 | `banner_calendar` | 일정 이름, 시작(필수)·끝 시각, 링크 |
+| 구분선 | `banner_divider` | 없음 |
+| 하단 고정메뉴 | 블록 아님, `/navbar` | 최대 5개 메뉴의 이름·링크·아이콘 (수정·순서만) |
+
+- 목록의 `available_types`에 있는 종류만 추가할 수 있다(사이트 레이아웃에 따라 다름).
+- 블록을 추가할 때 탭(`menu`)을 말하지 않았으면 `home`에 넣는다. `tabs`에 있는 탭만 쓸 수 있다.
+
+### 3) 보내기 전 확인
+
+블록과 항목은 방문자에게 바로 보이므로 보내기 전에 보여주고 승인을 받는다.
+- 블록 추가: 탭, 종류, 제목(제목 표시 여부), 부제목
+- 항목 추가: 항목마다 이름·링크·이미지·노출 여부(·기간·가격)
+- 수정: 바뀌는 항목만 **지금 → 바꿀 값**
+- 삭제: 지울 블록·항목과 **"삭제하면 되돌릴 수 없어요"**를 알리고 명시적인 승인을 받는다. 다시 쓸 수도 있으면 숨김을 제안한다. 항목이 있는 블록은 항목 개수까지 알리고 승인받은 뒤에만 `with_items=1`로 지운다.
+- 슬라이드·리스트 배너 이미지가 없으면 만들어 줄지 묻는다(PC는 가로형, 모바일은 세로·정사각형 권장).
+
+### 4) 보내기
+
+JSON은 Python으로 파일에 쓴다.
+
+```bash
+H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY")
+# 블록 추가 {"type": "banner_txt", "title": "자주 찾는 링크", "subtitle": "", "title_display": true, "menu": "home"}
+curl -sS "${H[@]}" -F "data=<block.json" https://xlink.kr/api/v1/blocks
+# 블록 수정·숨김·탭 이동 (바꿀 값만) {"title": "…"} / {"display": "hide"} / {"menu": "tab1"}
+curl -sS "${H[@]}" -F "data=<block.json" https://xlink.kr/api/v1/blocks/<uid>
+# 블록 순서 (같은 탭끼리) {"menu": "home", "uids": [1950, 1945]}
+curl -sS "${H[@]}" -F "data=<order.json" https://xlink.kr/api/v1/blocks/order
+# 블록 삭제 (승인 후). 항목까지 지울 때만 ?with_items=1
+curl -sS -X DELETE "${H[@]}" "https://xlink.kr/api/v1/blocks/<uid>"
+
+# 항목 추가 (하나)
+curl -sS "${H[@]}" -F "data=<item.json" -F image=@icon.jpg https://xlink.kr/api/v1/blocks/<uid>/items
+# 항목 여러 개 (10개까지, 파일은 순번: image_1, pc_image_2, mobile_image_2 …) {"items": [{…}, {…}]}
+curl -sS "${H[@]}" -F "data=<items.json" -F pc_image_1=@pc.jpg -F mobile_image_1=@mo.jpg https://xlink.kr/api/v1/blocks/<uid>/items
+# 항목 수정 / 삭제 / 순서
+curl -sS "${H[@]}" -F "data=<item.json" https://xlink.kr/api/v1/blocks/<uid>/items/<item>
+curl -sS -X DELETE "${H[@]}" https://xlink.kr/api/v1/blocks/<uid>/items/<item>
+curl -sS "${H[@]}" -F "data=<order.json" https://xlink.kr/api/v1/blocks/<uid>/items/order
+
+# 하단 고정메뉴
+curl -sS "${H[@]}" https://xlink.kr/api/v1/navbar
+curl -sS "${H[@]}" -F "data=<nav.json" https://xlink.kr/api/v1/navbar/<uid>
+```
+
+항목 값 (`GET /blocks/<uid>/items`의 `item_fields`에도 나온다):
+
+| 블록 | 값 |
+|---|---|
+| 텍스트링크 | `title`, `link_type`(`_blank` 기본·`_self`·`_copy`·`_b_qna`), `link_url`(`https://…`, `/경로`, `tel:`, `mailto:`, 복사면 계좌도 됨), `message`, `icon`(GET /snslinks/icons 파일 이름) 또는 파일 `image`, `display` |
+| 슬라이드·리스트 | `title`, `link_url`, `link_type`(`_self`/`_blank`), `display`(`show`/`wait`/`hide`), `start_at`·`end_at`("2026-12-20 10:00"), 파일 `pc_image`·`mobile_image` |
+| 상품링크 | `title`, `link_url`, `price`, 파일 `image` 또는 `image_url`, `display` |
+| 유튜브 | `title`, `movie_link`, `display` |
+| 캘린더 | `title`, `start_at`(필수), `end_at`, `link_url`, `display` |
+| 하단 고정메뉴 | `title`, `link_url`, `link_type`, `icon` 또는 파일 `image`, `display` |
+
+- 수정할 때 이미지를 지우려면 `{"remove_image": true}`(텍스트링크·상품), 아이콘으로 바꾸면 이전 이미지는 지워진다.
+- 사용자가 아이콘을 정하지 않았으면 링크에 맞는 아이콘을 추천한다(SNS 링크 버튼과 같은 목록).
+- 결과로 바뀐 블록·항목(이름·링크·이미지 주소)을 보여주고, `warnings`가 있으면 알린다(예: 블록이 숨김 상태).
+- 블록 변경과 항목 변경, 하단 고정메뉴는 각각 바꾼 뒤 60초 동안 다시 바꿀 수 없다(429 `cooldown`). 항목 여러 개는 `items` 배열로 한 번에 보낸다.
+- 409 `block_not_empty`: 항목이 있는 블록이다. 항목 개수를 알리고, 사용자가 함께 지우기를 승인했을 때만 `?with_items=1`로 다시 보낸다.
+
 ## 오류 처리
 
 | 응답 | 대응 |
@@ -416,7 +564,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 | 413 | 용량 초과. 이미지는 품질을 낮춰 다시 저장, 영상은 사용자에게 알림 |
 | 415 | 형식 오류. 이미지를 JPG로 변환해 다시 시도 |
 | 422 | `fields`의 메시지대로 고친다. 비율이면 이미지를 4:5로 맞춤, 캡션 길이면 줄여서 **바뀐 내용을 보여주고 다시 승인받음**, 예약 한도면 예약 대신 등록만 할지(XLINK에서 직접 업로드) 물음 |
-| 429 | `rate_limited`면 1분 기다린 뒤 한 번만 재시도. `too_many_failures`면 재시도하지 말고 키 확인을 안내. `cooldown`(프로필·SEO)이면 `retry_after` 초를 알리고 기다리게 함 |
+| 429 | `rate_limited`면 1분 기다린 뒤 한 번만 재시도. `too_many_failures`면 재시도하지 말고 키 확인을 안내. `cooldown`(프로필·SNS 링크·블록·SEO)이면 `retry_after` 초를 알리고 기다리게 함 |
 | 5xx·연결 오류 | 같은 Idempotency-Key로 한 번만 재시도. 또 실패하면 보고 |
 
 ## 끝나면
