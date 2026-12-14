@@ -1,6 +1,6 @@
 ---
 name: "xlink-upload"
-description: "만든 인스타그램/SNS 게시물(이미지·영상 + 캡션)을 XLINK(xlink.kr) API로 업로드하거나 예약하고, 새 게시물이나 이미 올라간 인스타그램·페이스북 게시물(주소)에 댓글 키워드 DM 자동발송을 설정할 때 사용. 'xlink에 올려줘', '업로드해줘', '예약 업로드해줘', 'DM 키워드 설정해줘', '자동 DM', '업로드 상태 확인', 'xlink 사용법', 'xlink 연결 확인'에 반응."
+description: "만든 인스타그램/SNS 게시물(이미지·영상 + 캡션)을 XLINK(xlink.kr) API로 업로드하거나 예약하고, 새 게시물이나 이미 올라간 인스타그램·페이스북 게시물(주소)에 댓글 키워드 DM 자동발송을 설정하고, 프로필 링크의 프로필과 SEO를 수정할 때 사용. 'xlink에 올려줘', '업로드해줘', '예약 업로드해줘', 'DM 키워드 설정해줘', '자동 DM', '업로드 상태 확인', 'xlink 사용법', 'xlink 연결 확인'에 반응."
 ---
 
 # XLINK 자동 업로드
@@ -64,6 +64,8 @@ AI 키는 비밀번호와 같으니 채팅창에 붙여 넣지 말라고 꼭 함
 - "이 게시물에 'DM' 댓글 달면 자동 DM 보내게 해줘": 댓글 키워드 DM 자동발송 설정 (인스타그램)
 - "페이스북에도 같은 DM 설정해줘": 페이스북 게시물 댓글 DM 설정
 - "https://www.instagram.com/p/… 이 게시물 엑스링크에 DM설정해줘": 이미 SNS에 올라간 게시물을 불러와 DM 설정
+- "프로필 수정해줘", "프로필 하나 추가해줘": 프로필 링크 첫 화면(프로필) 추가·수정·숨김
+- "SEO 설정해줘", "검색에 나오는 제목 바꿔줘": SEO 제목·설명·키워드, 공유 대표 이미지 수정
 
 안내는 5~8줄 안으로 짧게 하고, 사용자가 이미 아는 단계는 다시 말하지 않는다.
 
@@ -324,6 +326,87 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
      https://xlink.kr/api/v1/contents/<content_uid>/dm-keywords
 ```
 
+## 9. 프로필 링크: 프로필 추가·수정·숨김
+
+프로필은 방문자가 내 XLINK 사이트(프로필 링크)에 들어왔을 때 **처음 보이는 화면**이다. 여러 형태(스타일)로 만들 수 있고, 노출 중인 프로필이 여러 개면 방문할 때마다 그중 하나가 무작위로 보인다는 점을 처음 다룰 때 알려준다.
+
+### 1) 목록 먼저 보여주기
+
+```bash
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/profiles
+```
+
+- 수정하려는데 사용자가 번호(uid)를 말하지 않았으면, 목록을 `uid · 노출/숨김 · 스타일 · 알림글 앞부분` 형태로 보여주고 어느 프로필을 고칠지 고르게 한다. 이미지가 있으면 `images`의 주소도 함께 보여준다.
+- `profile_enabled`가 `false`면 사이트에서 프로필 사용이 꺼져 있다고 알려준다(관리자 화면에서 켤 수 있음).
+- `available_styles`에 있는 스타일만 쓸 수 있다(사이트 레이아웃에 따라 다름).
+
+### 2) 스타일
+
+| 스타일 | 형태 | 필요한 이미지 |
+|---|---|---|
+| 1 | 배경 이미지 + 프로필 이미지 + 소개 | 배경, 프로필 |
+| 2 | 프로필 이미지 + 소개 (배경 없음) | 프로필 |
+| 3 | 배경 이미지 + 소개 (프로필 이미지 없음) | 배경 |
+| 4 | 소개만 (이미지 없음) | 없음 |
+| 5 | 왼쪽 프로필 이미지 + 오른쪽 소개 (배경 없음) | 프로필 |
+
+사용자가 스타일을 정하지 않았으면 가진 이미지에 맞는 스타일을 추천한다. 이미지는 사용자가 준 파일(jpg·png·gif, 5MB 이하)을 쓰고, 없으면 만들어 줄지 묻는다.
+
+### 3) 보내기 전 확인
+
+프로필은 방문자에게 바로 보이므로, 보내기 전에 아래를 보여주고 승인("좋아", "바꿔줘")을 받는다.
+- 추가: 스타일, 알림글 전문, 넣을 이미지, 노출 여부
+- 수정: 바뀌는 항목만 **지금 → 바꿀 값**으로 (예: 알림글, 스타일 1 → 2, 노출 → 숨김, 배경 이미지 삭제)
+
+### 4) 보내기
+
+```bash
+# 추가
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     -F "data=<profile.json" -F background_image=@bg.jpg -F profile_image=@me.jpg \
+     https://xlink.kr/api/v1/profiles
+# 수정·숨김 (바꿀 값만)
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     -F "data=<profile.json" \
+     https://xlink.kr/api/v1/profiles/<uid>
+```
+
+`profile.json` 예 (Python으로 쓴다):
+- 추가: `{"message": "안녕하세요! …", "style": 1, "display": "show"}`
+- 수정: `{"message": "새 알림글", "style": 2}` / 숨김: `{"display": "hide"}` / 다시 노출: `{"display": "show"}` / 이미지 지우기: `{"remove_images": ["background"]}` (`background`, `pc_background`, `profile`)
+- 파일 필드: `background_image`(배경), `profile_image`(프로필), `pc_background_image`(PC 배경, 일부 레이아웃만)
+
+`warnings`가 있으면 그대로 알린다(예: 스타일에 필요한 이미지가 없음). 결과로 바뀐 프로필 내용과 이미지 주소를 보여준다.
+
+### 5) 너무 자주 바꿀 수 없음
+
+등록·수정 후 일정 시간(기본 60초) 안에는 다시 바꿀 수 없다(429 `cooldown`, `retry_after` 초). 여러 프로필을 연달아 바꿔야 하면 처음에 "한 번 바꾼 뒤 1분쯤 기다렸다가 다음 것을 바꿔요"라고 알려주고, 429가 나오면 남은 시간을 알린다. 같은 요청을 짧은 간격으로 반복해서 보내지 않는다.
+
+## 10. SEO 설정 (검색·공유 정보)
+
+검색 등록이나 링크 공유 때 보이는 정보다.
+
+```bash
+# 지금 설정 보기
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/seo
+# 바꾸기 (바꿀 값만)
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     -F "data=<seo.json" -F share_image=@share.jpg \
+     https://xlink.kr/api/v1/seo
+```
+
+| 항목 | 필드 | 안내 |
+|---|---|---|
+| SEO 제목 | `seo_title` | 30자 안팎 권장 (40자 넘으면 잘릴 수 있음) |
+| SEO 설명 | `seo_description` | 80~120자 권장 (150자 넘으면 잘릴 수 있음) |
+| SEO 키워드 | `seo_keywords` | 배열 또는 쉼표 문자열 |
+| 대표 이미지 | 파일 `share_image` | URL 공유 때 보이는 이미지, 1200×630 권장 |
+
+- 먼저 지금 설정을 보여주고, 사용자가 원하면 사이트 성격에 맞는 제목·설명·키워드를 추천한다.
+- 보내기 전에 **지금 → 바꿀 값**을 보여주고 승인을 받는다.
+- 바꾼 뒤 카카오톡·페이스북 공유 미리보기는 캐시 때문에 바로 안 바뀔 수 있으니, 공유 디버거에서 새로고침하라고 한 줄 알려준다.
+- 프로필과 마찬가지로 바꾼 뒤 일정 시간 안에는 다시 바꿀 수 없다(429 `cooldown`).
+
 ## 오류 처리
 
 | 응답 | 대응 |
@@ -333,7 +416,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 | 413 | 용량 초과. 이미지는 품질을 낮춰 다시 저장, 영상은 사용자에게 알림 |
 | 415 | 형식 오류. 이미지를 JPG로 변환해 다시 시도 |
 | 422 | `fields`의 메시지대로 고친다. 비율이면 이미지를 4:5로 맞춤, 캡션 길이면 줄여서 **바뀐 내용을 보여주고 다시 승인받음**, 예약 한도면 예약 대신 등록만 할지(XLINK에서 직접 업로드) 물음 |
-| 429 | `rate_limited`면 1분 기다린 뒤 한 번만 재시도. `too_many_failures`면 재시도하지 말고 키 확인을 안내 |
+| 429 | `rate_limited`면 1분 기다린 뒤 한 번만 재시도. `too_many_failures`면 재시도하지 말고 키 확인을 안내. `cooldown`(프로필·SEO)이면 `retry_after` 초를 알리고 기다리게 함 |
 | 5xx·연결 오류 | 같은 Idempotency-Key로 한 번만 재시도. 또 실패하면 보고 |
 
 ## 끝나면
