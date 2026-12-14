@@ -455,16 +455,15 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 # 수정·숨김 (바꿀 값만)  {"title": "새 이름"} / {"link_url": "https://…"} / {"icon": "ic_youtube3.png"} / {"display": "hide"} / {"display": "show"}
 curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -F "data=<snslink.json" https://xlink.kr/api/v1/snslinks/<uid>
-# 삭제 (승인 받은 뒤에만)
-curl -sS -X DELETE -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
-     https://xlink.kr/api/v1/snslinks/<uid>
+# 삭제 (승인 받은 뒤에만). 서버가 DELETE 방식을 막으므로 POST …/delete 를 쓴다
+curl -sS -X POST -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
+     https://xlink.kr/api/v1/snslinks/<uid>/delete
 # 순서 바꾸기: 원하는 순서대로 uid. 빠진 버튼은 원래 순서대로 뒤에 붙는다  {"uids": [957, 954, 955]}
 curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -F "data=<order.json" https://xlink.kr/api/v1/snslinks/order
 ```
 
 - 여러 개를 추가할 때는 `links` 배열로 **한 번에** 보낸다(따로 보내면 대기 시간에 걸린다). 하나라도 틀리면 아무것도 저장되지 않는다.
-- `DELETE`가 막힌 환경이면 `POST https://xlink.kr/api/v1/snslinks/<uid>/delete`를 쓴다.
 - `warnings`가 있으면 그대로 알린다. 결과로 바뀐 목록(순서·이름·주소·아이콘)을 보여준다.
 - 프로필과 같이 바꾼 뒤 일정 시간(기본 60초) 안에는 다시 바꿀 수 없다(429 `cooldown`).
 
@@ -506,7 +505,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 - 블록 추가: 탭, 종류, 제목(제목 표시 여부), 부제목
 - 항목 추가: 항목마다 이름·링크·이미지·노출 여부(·기간·가격)
 - 수정: 바뀌는 항목만 **지금 → 바꿀 값**
-- 삭제: 지울 블록·항목과 **"삭제하면 되돌릴 수 없어요"**를 알리고 명시적인 승인을 받는다. 다시 쓸 수도 있으면 숨김을 제안한다. 항목이 있는 블록은 항목 개수까지 알리고 승인받은 뒤에만 `with_items=1`로 지운다.
+- 삭제: 지울 블록·항목과 **"삭제하면 되돌릴 수 없어요"**를 알리고 명시적인 승인을 받는다. 다시 쓸 수도 있으면 숨김을 제안한다. 항목이 있는 블록은 항목 개수까지 알리고 승인받은 뒤에만 `with_items=1`을 붙여 지운다.
 - 슬라이드·리스트 배너 이미지가 없으면 만들어 줄지 묻는다(PC는 가로형, 모바일은 세로·정사각형 권장).
 
 ### 4) 보내기
@@ -521,8 +520,8 @@ curl -sS "${H[@]}" -F "data=<block.json" https://xlink.kr/api/v1/blocks
 curl -sS "${H[@]}" -F "data=<block.json" https://xlink.kr/api/v1/blocks/<uid>
 # 블록 순서 (같은 탭끼리) {"menu": "home", "uids": [1950, 1945]}
 curl -sS "${H[@]}" -F "data=<order.json" https://xlink.kr/api/v1/blocks/order
-# 블록 삭제 (승인 후). 항목까지 지울 때만 ?with_items=1
-curl -sS -X DELETE "${H[@]}" "https://xlink.kr/api/v1/blocks/<uid>"
+# 블록 삭제 (승인 후). 서버가 DELETE 방식을 막으므로 POST …/delete. 항목까지 지울 때만 -F with_items=1
+curl -sS -X POST "${H[@]}" https://xlink.kr/api/v1/blocks/<uid>/delete
 
 # 항목 추가 (하나)
 curl -sS "${H[@]}" -F "data=<item.json" -F image=@icon.jpg https://xlink.kr/api/v1/blocks/<uid>/items
@@ -530,7 +529,7 @@ curl -sS "${H[@]}" -F "data=<item.json" -F image=@icon.jpg https://xlink.kr/api/
 curl -sS "${H[@]}" -F "data=<items.json" -F pc_image_1=@pc.jpg -F mobile_image_1=@mo.jpg https://xlink.kr/api/v1/blocks/<uid>/items
 # 항목 수정 / 삭제 / 순서
 curl -sS "${H[@]}" -F "data=<item.json" https://xlink.kr/api/v1/blocks/<uid>/items/<item>
-curl -sS -X DELETE "${H[@]}" https://xlink.kr/api/v1/blocks/<uid>/items/<item>
+curl -sS -X POST "${H[@]}" https://xlink.kr/api/v1/blocks/<uid>/items/<item>/delete
 curl -sS "${H[@]}" -F "data=<order.json" https://xlink.kr/api/v1/blocks/<uid>/items/order
 
 # 하단 고정메뉴
@@ -553,7 +552,7 @@ curl -sS "${H[@]}" -F "data=<nav.json" https://xlink.kr/api/v1/navbar/<uid>
 - 사용자가 아이콘을 정하지 않았으면 링크에 맞는 아이콘을 추천한다(SNS 링크 버튼과 같은 목록).
 - 결과로 바뀐 블록·항목(이름·링크·이미지 주소)을 보여주고, `warnings`가 있으면 알린다(예: 블록이 숨김 상태).
 - 블록 변경과 항목 변경, 하단 고정메뉴는 각각 바꾼 뒤 60초 동안 다시 바꿀 수 없다(429 `cooldown`). 항목 여러 개는 `items` 배열로 한 번에 보낸다.
-- 409 `block_not_empty`: 항목이 있는 블록이다. 항목 개수를 알리고, 사용자가 함께 지우기를 승인했을 때만 `?with_items=1`로 다시 보낸다.
+- 409 `block_not_empty`: 항목이 있는 블록이다. 항목 개수를 알리고, 사용자가 함께 지우기를 승인했을 때만 `-F with_items=1`을 붙여 다시 보낸다.
 
 ### 5) 블록 디자인 바꾸기
 
