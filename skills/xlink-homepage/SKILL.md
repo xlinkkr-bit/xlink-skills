@@ -10,11 +10,12 @@ XLINK 사이트의 홈페이지 파일(HTML, CSS, JS, 이미지)을 만들어 XL
 사용자가 XLINK 사이트가 아닌 다른 홈페이지를 말하는 것이 분명하면 이 스킬을 쓰지 않는다.
 
 - API 주소: `https://xlink.kr/api/v1`
-- 인증: 환경변수 두 개만 쓴다.
+- 인증: 환경변수 세 개만 쓴다.
   - `XLINK_SITE`: 내 사이트 주소 (예: `myid.xlink.kr`)
   - `XLINK_AI_KEY`: XLINK에서 발급한 AI 키 32자
+  - `XLINK_MEMBERS`: 작업하는 사람의 XLINK 관리자 이메일 1개 (예: `me@example.com`)
 - AI 키는 비밀번호와 같다. 채팅으로 받거나, 파일·응답·명령 출력에 쓰지 않는다.
-- 둘 중 하나라도 환경변수에 없으면 키 파일(`XLINK_SITE=...`, `XLINK_AI_KEY=...` 두 줄)을 읽는다. 찾는 범위는 좁게 지킨다.
+- 셋 중 하나라도 환경변수에 없으면 키 파일(`XLINK_SITE=...`, `XLINK_AI_KEY=...`, `XLINK_MEMBERS=...` 세 줄)을 읽는다. 찾는 범위는 좁게 지킨다.
   - **연결된 PC 폴더의 최상위에서만** 찾는다. 하위 폴더를 뒤지거나(재귀 탐색), 다른 이름의 키 파일(`.env` 등)을 읽지 않는다. 다른 프로젝트의 키를 잘못 읽을 수 있기 때문이다.
   - 읽는 파일은 두 가지 이름뿐이다: `xlink.env`(기본 사이트)와 `xlink.<이름>.env`(사이트를 여러 개 관리할 때, 예: `xlink.cafe.env`, `xlink.flower.env`). `<이름>`은 그 사이트를 부르는 별명이다.
   - 키 파일이 하나면 그것을 쓴다.
@@ -27,7 +28,11 @@ XLINK 사이트의 홈페이지 파일(HTML, CSS, JS, 이미지)을 만들어 XL
   - 연결된 폴더가 여러 개라 같은 이름의 키 파일이 둘 이상이면 어느 폴더 것을 쓸지 묻는다.
   - 이 대화에서 처음 읽었을 때는 찾은 파일 이름과 `XLINK_SITE` 값만 보여주고 맞는지 확인받는다. 키 값은 절대 보여주지 않는다.
   - 파일이 없으면 아래 '0. 처음 사용하는 사람 안내'의 준비 단계를 안내하고 멈춘다.
-- 모든 요청에 두 헤더를 붙인다: `-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"`
+- 모든 요청에 세 헤더를 붙인다: `-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS"`
+- 작업 권한: 서버가 `XLINK_MEMBERS` 이메일로 이 사이트의 관리자인지 확인한다.
+  - `XLINK_MEMBERS`가 없으면 키 파일에 `XLINK_MEMBERS=내 관리자 이메일` 한 줄을 추가하라고 안내하고 멈춘다. 이메일을 추측하거나, 대화·계정 정보에서 알게 된 이메일을 대신 넣지 않는다.
+  - 맞으면 응답의 `member.message`에 "마스터관리자로 연결되었습니다.", "사이트관리자로 연결되었습니다.", "도우미관리자로 연결되었습니다." 중 하나가 온다. 아래 '연동 계정 안내'에 한 줄로 함께 보여준다. 응답에 `member`가 없으면 이 줄은 뺀다.
+  - 403 `member_denied`면 **"권한을 확인해주세요."**라고 알리고 멈춘다. 다른 이메일로 바꿔 다시 시도하지 않는다.
 
 ## 0. 처음 사용하는 사람 안내
 
@@ -35,12 +40,13 @@ XLINK 사이트의 홈페이지 파일(HTML, CSS, JS, 이미지)을 만들어 XL
 
 **준비 (처음 한 번)**
 1. XLINK에서 AI 키를 발급받는다.
-2. 내 PC 폴더에 `xlink.env` 파일을 만들고 두 줄을 적는다:
+2. 내 PC 폴더에 `xlink.env` 파일을 만들고 세 줄을 적는다:
    ```
    XLINK_SITE=내아이디.xlink.kr
    XLINK_AI_KEY=발급받은키
+   XLINK_MEMBERS=내관리자이메일
    ```
-   파일은 폴더의 **맨 위(최상위)**에 둔다. 하위 폴더에 두면 찾지 않는다. 사이트를 여러 개 관리하면 같은 폴더에 `xlink.cafe.env`처럼 `xlink.<이름>.env` 파일을 사이트마다 하나씩 만들고, "카페로 올려줘"처럼 이름을 말하면 된다고 안내한다. 사용자가 이 폴더를 깃(git)으로 관리한다고 할 때만, `.gitignore` 파일 안에 `xlink.env` 한 줄을 적으라고 안내한다(`.gitignore`는 폴더가 아니라 글자 파일이다). 깃을 쓰지 않는 일반 사용자에게는 이 내용을 말하지 않는다.
+   `XLINK_MEMBERS`에는 이 사이트의 마스터관리자·사이트관리자·도우미관리자 중 본인의 XLINK 관리자 이메일을 적는다. 파일은 폴더의 **맨 위(최상위)**에 둔다. 하위 폴더에 두면 찾지 않는다. 사이트를 여러 개 관리하면 같은 폴더에 `xlink.cafe.env`처럼 `xlink.<이름>.env` 파일을 사이트마다 하나씩 만들고, "카페로 올려줘"처럼 이름을 말하면 된다고 안내한다. 사용자가 이 폴더를 깃(git)으로 관리한다고 할 때만, `.gitignore` 파일 안에 `xlink.env` 한 줄을 적으라고 안내한다(`.gitignore`는 폴더가 아니라 글자 파일이다). 깃을 쓰지 않는 일반 사용자에게는 이 내용을 말하지 않는다.
 3. 지금 쓰는 AI가 그 폴더를 읽을 수 있게 한다. Claude 데스크톱 앱이면 대화의 + 메뉴 → "폴더 추가"로 연결하고, 터미널·편집기에서 돌아가는 AI(Claude Code, Codex, Gemini CLI, Copilot, Cursor 등)면 그 폴더를 작업 폴더로 열거나 키 파일을 작업 폴더 최상위에 둔다.
 4. xlink.kr 접속이 막히면(연결 거부, 403) AI의 인터넷 허용 설정에 `xlink.kr`을 추가하라고 안내한다. Claude 앱이면: 웹 브라우저로 claude.ai 접속 → 설정 → 기능 → "파일 생성 중 인터넷 사용" → "허용된 웹사이트". 다른 AI는 그 AI의 네트워크·인터넷 허용 설정에서 추가한다.
 
@@ -49,7 +55,7 @@ AI 키는 비밀번호와 같으니 채팅창에 붙여 넣지 말라고 꼭 함
 ### 요청 준비
 
 ```bash
-H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY")
+H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS")
 A=https://xlink.kr/api/v1/homepage
 ```
 
@@ -57,7 +63,7 @@ JSON은 Python으로 파일에 쓴 뒤 `-F "data=<파일.json"`으로 보낸다(
 
 ## 1. 시작할 때 반드시 확인
 
-아무것도 만들기 전에 상태를 먼저 본다.
+새로 만들 때도, 이미 만든 홈페이지를 고칠 때도 먼저 상태를 보고 이용 기간(`date_domain`)이 남았는지 확인한다. 홈페이지는 `insta_premium`과 상관없이 이 기간만 본다.
 
 ```bash
 curl -sS "${H[@]}" $A
@@ -76,7 +82,11 @@ curl -sS "${H[@]}" $A
 
 처음에 한 번, 그리고 사이트가 바뀌었을 때 이렇게 알린다.
 
-> `myid.xlink.kr` 사이트예요. 이용 기간은 2031-03-30까지 남아 있어요.
+> - XLINK 주소: `myid.xlink.kr` (사이트명)
+> - 작업 권한: 마스터관리자로 연결되었습니다.
+> - 이용 기간: 2031-03-30까지 (1563일 남음)
+
+사이트명은 `site_title`, 작업 권한은 `member.message`, 이용 기간은 `period.until`과 `period.days_left`를 쓴다.
 
 `warnings`가 있으면 그대로 알린다. 응답이 404 `not_found`면 서버에 홈페이지 API가 아직 설치되지 않은 것이므로 그렇게 알리고 멈춘다.
 
@@ -293,6 +303,8 @@ curl -sS "${H[@]}" -F file_1=@header.html -F file_2=@footer.html -F file_3=@styl
 | 응답 | 대응 |
 |---|---|
 | 401 | 사이트 주소나 AI 키가 틀림. 키 파일을 확인하라고 안내하고 멈춤 |
+| 403 `member_denied` | "권한을 확인해주세요."라고 알리고 멈춤. `XLINK_MEMBERS` 이메일이 이 사이트의 관리자인지 확인하라고 안내 (재시도하지 않음) |
+| 403 `member_required` | 키 파일에 `XLINK_MEMBERS` 한 줄을 추가하라고 안내하고 멈춤 |
 | 403 `homepage_expired` | 이용 기간이 끝남. `message`를 알리고 멈춤 |
 | 409 `mode_required` | 2번 안내를 하고 동의를 기다림 |
 | 409 `menu_exists` | 다른 `menu_id`를 제안 |
