@@ -66,6 +66,7 @@ AI 키는 비밀번호와 같으니 채팅창에 붙여 넣지 말라고 꼭 함
 - "https://www.instagram.com/p/… 이 게시물 엑스링크에 DM설정해줘": 이미 SNS에 올라간 게시물을 불러와 DM 설정
 - "프로필 수정해줘", "프로필 하나 추가해줘": 프로필 링크 첫 화면(프로필) 추가·수정·숨김
 - "SEO 설정해줘", "검색에 나오는 제목 바꿔줘": SEO 제목·설명·키워드, 공유 대표 이미지 수정
+- "홈페이지 만들어줘": 홈페이지 제작은 이 스킬이 아니라 `xlink-homepage` 스킬로 한다. 설치되어 있지 않으면 https://github.com/xlinkkr-bit/xlink-skills 의 `skills/xlink-homepage`를 설치하라고 안내
 
 안내는 5~8줄 안으로 짧게 하고, 사용자가 이미 아는 단계는 다시 말하지 않는다.
 
@@ -110,7 +111,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 | `title_youtube`(100자), `title_tiktok` | 영상일 때 권장 |
 | `reply` | 인스타 자동댓글 1개. **본문에 넣고 남은 해시태그(6번째부터)만** 넣는다. 아래 '인스타그램 해시태그 나누기' 참고 |
 | `reply_youtube` | 유튜브 검색 태그, 쉼표 구분 |
-| `content_type` | `image` 또는 `video` |
+| `content_type` | `image`, `video`, `mixed`(이미지+영상 혼합) — 아래 표 참고 |
 | `scheduled_at` | "예약 업로드"일 때만. ISO 8601, 한국 시간(+09:00), 지금부터 5분 이후, 초는 `00`. 생략하면 등록만 되고 사용자가 XLINK에서 업로드 버튼을 눌러야 게시됨 |
 | `schedule` | 채널별 다른 시각이 필요할 때 `{"tiktok": "now", "youtube": "2026-..."}` |
 | `tiktok` | 아래 참고 |
@@ -130,6 +131,19 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 
 예약 승인을 받거나 등록 결과를 알릴 때, 본문에 들어간 태그와 댓글에 들어간 태그를 나눠서 보여준다.
 
+**게시물 종류별로 올라가는 채널** (업로드 전 확인에서 사용자에게 꼭 알려준다)
+
+| 종류 | 인스타 | 페이스북 | 스레드 | 유튜브 | 틱톡 |
+|---|---|---|---|---|---|
+| 동영상(`video`) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 이미지·카드뉴스(`image`) | ✓ | ✓ | ✓ | ✕ | ✓ |
+| 이미지+동영상 혼합 | ✓ | ✓ | ✓ | ✕ | 이미지만 |
+
+- 이미지·혼합 게시물은 유튜브에 올라가지 않는다. 유튜브 예약을 넣지 말고, "유튜브는 영상 게시물만 올라가서 이번 게시물은 4개 SNS에 올라가요"라고 알린다. 서버도 유튜브 예약을 빼고 `warnings`로 알려준다.
+- **혼합 게시물**: `content_type: "mixed"`로 보내고 `photo1`~`photo10`에 이미지(jpg)와 영상(mp4/mov)을 보여줄 순서대로 섞어 넣는다(최대 10개, 영상은 각각 4초 이상·100MB 이하). 업로드 전 확인에서 "틱톡에는 이미지 ○장만 올라가고 영상은 빠져요, 유튜브에는 올라가지 않아요"라고 꼭 알린다.
+- 이미지 없이 영상 1개만 올릴 때는 `mixed`가 아니라 `video`로 올린다(5개 SNS 모두 올라감). 영상만 여러 개면 틱톡·유튜브에 올라가지 않으니, 영상 1개씩 `video`로 나눠 올릴지 묻는다.
+- 조회 응답의 `content_type`은 `image` / `video` / `mixed`로 나온다.
+
 **TikTok 설정**: 영상이고 TikTok이 연결돼 있으면 공개 범위(`PUBLIC_TO_EVERYONE` 모두 / `MUTUAL_FOLLOW_FRIENDS` 친구 / `SELF_ONLY` 나만)를 사용자에게 직접 고르게 한다. 광고·홍보 게시물이면 `commercial_content: true`와 함께 `brand_organic`(자사 브랜드) 또는 `branded_content`(대가를 받은 홍보)를 지정한다. 브랜디드 콘텐츠는 '나만' 공개가 불가하다.
 
 ## 3. 파일 준비
@@ -145,6 +159,7 @@ for png in sorted(Path("slides").glob("*.png")):
 
 - 이미지 비율은 4:5(1080×1350)부터 1.91:1까지, 최대 10장, 장당 10MB 이하. 순서대로 `photo1`~`photo10`.
 - 영상: `photo1`에 mp4/mov 1개, 4초 이상, 100MB 이하. 유튜브 썸네일은 `photo2`(jpg/png, 선택). 영상 게시물에는 다른 파일을 붙이지 않는다.
+- 혼합: `photo1`~`photo10`에 jpg와 mp4/mov를 순서대로. 이미지 규칙(JPG, 4:5~1.91:1)과 영상 규칙(4초 이상, 100MB 이하)이 각각 적용된다.
 
 ## 4. 등록과 예약 구분
 
