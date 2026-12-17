@@ -16,12 +16,11 @@ XLINK는 게시물을 연결된 모든 SNS(Instagram, Facebook, Threads, YouTube
 "업로드해줘"를 예약으로 바꾸거나, "예약 업로드해줘"를 시각 없이 등록으로 바꾸지 않는다.
 
 - API 주소: `https://xlink.kr/api/v1`
-- 인증: 환경변수 세 개만 쓴다.
+- 인증: 환경변수 두 개만 쓴다.
   - `XLINK_SITE`: 내 사이트 주소 (예: `myid.xlink.kr`)
   - `XLINK_AI_KEY`: XLINK에서 발급한 AI 키 32자
-  - `XLINK_MEMBERS`: 작업하는 사람의 XLINK 관리자 이메일 1개 (예: `me@example.com`)
 - AI 키는 비밀번호와 같다. 채팅으로 받거나, 파일·응답·명령 출력에 쓰지 않는다.
-- 셋 중 하나라도 환경변수에 없으면 키 파일(`XLINK_SITE=...`, `XLINK_AI_KEY=...`, `XLINK_MEMBERS=...` 세 줄)을 읽는다. 찾는 범위는 좁게 지킨다.
+- 둘 중 하나라도 환경변수에 없으면 키 파일(`XLINK_SITE=...`, `XLINK_AI_KEY=...` 두 줄)을 읽는다. 찾는 범위는 좁게 지킨다.
   - **연결된 PC 폴더의 최상위에서만** 찾는다. 하위 폴더를 뒤지거나(재귀 탐색), 다른 이름의 키 파일(`.env` 등)을 읽지 않는다. 다른 프로젝트의 키를 잘못 읽을 수 있기 때문이다.
   - 읽는 파일은 두 가지 이름뿐이다: `xlink.env`(기본 사이트)와 `xlink.<이름>.env`(사이트를 여러 개 관리할 때, 예: `xlink.cafe.env`, `xlink.flower.env`). `<이름>`은 그 사이트를 부르는 별명이다.
   - 키 파일이 하나면 그것을 쓴다.
@@ -34,11 +33,7 @@ XLINK는 게시물을 연결된 모든 SNS(Instagram, Facebook, Threads, YouTube
   - 연결된 폴더가 여러 개라 같은 이름의 키 파일이 둘 이상이면 어느 폴더 것을 쓸지 묻는다.
   - 이 대화에서 처음 읽었을 때는 찾은 파일 이름과 `XLINK_SITE` 값만 보여주고 맞는지 확인받는다. 키 값은 절대 보여주지 않는다.
   - 파일이 없으면 아래 '0. 처음 사용하는 사람 안내'의 준비 단계를 안내하고 멈춘다.
-- 모든 요청에 세 헤더를 붙인다: `-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS"`
-- 작업 권한: 서버가 `XLINK_MEMBERS` 이메일로 이 사이트의 관리자인지 확인한다.
-  - `XLINK_MEMBERS`가 없으면 키 파일에 `XLINK_MEMBERS=내 관리자 이메일` 한 줄을 추가하라고 안내하고 멈춘다. 이메일을 추측하거나, 대화·계정 정보에서 알게 된 이메일을 대신 넣지 않는다.
-  - 맞으면 응답의 `member.message`에 "마스터관리자로 연결되었습니다.", "사이트관리자로 연결되었습니다.", "도우미관리자로 연결되었습니다." 중 하나가 온다. 아래 '연동 계정 안내'에 한 줄로 함께 보여준다. 응답에 `member`가 없으면 이 줄은 뺀다.
-  - 403 `member_denied`면 **"권한을 확인해주세요."**라고 알리고 멈춘다. 다른 이메일로 바꿔 다시 시도하지 않는다.
+- 모든 요청에 두 헤더를 붙인다: `-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"`
 
 ## 0. 처음 사용하는 사람 안내
 
@@ -49,13 +44,12 @@ XLINK는 게시물을 연결된 모든 SNS(Instagram, Facebook, Threads, YouTube
 
 **준비 (처음 한 번)**
 1. XLINK에서 AI 키를 발급받는다.
-2. 내 PC 폴더에 `xlink.env` 파일을 만들고 세 줄을 적는다:
+2. 내 PC 폴더에 `xlink.env` 파일을 만들고 두 줄을 적는다:
    ```
    XLINK_SITE=내아이디.xlink.kr
    XLINK_AI_KEY=발급받은키
-   XLINK_MEMBERS=내관리자이메일
    ```
-   `XLINK_MEMBERS`에는 이 사이트의 마스터관리자·사이트관리자·도우미관리자 중 본인의 XLINK 관리자 이메일을 적는다. 파일은 폴더의 **맨 위(최상위)**에 둔다. 하위 폴더에 두면 찾지 않는다. 사이트를 여러 개 관리하면 같은 폴더에 `xlink.cafe.env`처럼 `xlink.<이름>.env` 파일을 사이트마다 하나씩 만들고, "카페로 올려줘"처럼 이름을 말하면 된다고 안내한다. 사용자가 이 폴더를 깃(git)으로 관리한다고 할 때만, `.gitignore` 파일 안에 `xlink.env` 한 줄을 적으라고 안내한다(`.gitignore`는 폴더가 아니라 글자 파일이다). 깃을 쓰지 않는 일반 사용자에게는 이 내용을 말하지 않는다.
+   파일은 폴더의 **맨 위(최상위)**에 둔다. 하위 폴더에 두면 찾지 않는다. 사이트를 여러 개 관리하면 같은 폴더에 `xlink.cafe.env`처럼 `xlink.<이름>.env` 파일을 사이트마다 하나씩 만들고, "카페로 올려줘"처럼 이름을 말하면 된다고 안내한다. 사용자가 이 폴더를 깃(git)으로 관리한다고 할 때만, `.gitignore` 파일 안에 `xlink.env` 한 줄을 적으라고 안내한다(`.gitignore`는 폴더가 아니라 글자 파일이다). 깃을 쓰지 않는 일반 사용자에게는 이 내용을 말하지 않는다.
 3. 지금 쓰는 AI가 그 폴더를 읽을 수 있게 한다. Claude 데스크톱 앱이면 대화의 + 메뉴 → "폴더 추가"로 연결하고, 터미널·편집기에서 돌아가는 AI(Claude Code, Codex, Gemini CLI, Copilot, Cursor 등)면 그 폴더를 작업 폴더로 열거나 키 파일을 작업 폴더 최상위에 둔다.
 4. xlink.kr 접속이 막히면(연결 거부, 403) AI의 인터넷 허용 설정에 `xlink.kr`을 추가하라고 안내한다. Claude 앱이면: 웹 브라우저로 claude.ai 접속 → 설정 → 기능 → "파일 생성 중 인터넷 사용" → "허용된 웹사이트". 다른 AI는 그 AI의 네트워크·인터넷 허용 설정에서 추가한다.
 
@@ -72,14 +66,13 @@ AI 키는 비밀번호와 같으니 채팅창에 붙여 넣지 말라고 꼭 함
 - "https://www.instagram.com/p/… 이 게시물 엑스링크에 DM설정해줘": 이미 SNS에 올라간 게시물을 불러와 DM 설정
 - "프로필 수정해줘", "프로필 하나 추가해줘": 프로필 링크 첫 화면(프로필) 추가·수정·숨김
 - "SEO 설정해줘", "검색에 나오는 제목 바꿔줘": SEO 제목·설명·키워드, 공유 대표 이미지 수정
-- "홈페이지 만들어줘": 홈페이지 제작은 이 스킬이 아니라 `xlink-homepage` 스킬로 한다. 설치되어 있지 않으면 https://github.com/xlinkkr-bit/xlink-skills 의 `skills/xlink-homepage`를 설치하라고 안내
 
 안내는 5~8줄 안으로 짧게 하고, 사용자가 이미 아는 단계는 다시 말하지 않는다.
 
 ## 1. 계정 확인
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" https://xlink.kr/api/v1/me
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/me
 ```
 
 `premium`, `reserve_limit`, `reserve_used`를 기억한다. 무료 회원은 업로드를 기다리는 예약이 최대 `reserve_limit`개다. 사용자가 다계정 업로드를 원하고 premium이면 `GET /api/v1/accounts`로 계정 목록(`account_id`)을 받아 고르게 한다.
@@ -87,31 +80,22 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 ### 연동 계정 안내 (업로드·예약·DM 설정 전)
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" https://xlink.kr/api/v1/connection
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/connection
 ```
 
 이 대화에서 처음 XLINK에 올리거나 DM을 설정하기 전(그리고 사이트가 바뀌었을 때) 아래처럼 보여주고 이 계정이 맞는지 확인받는다. 엉뚱한 계정에 올리는 실수를 막기 위해서다.
 
 > 현재 연동된 사용자 정보는 다음과 같아요.
 > - XLINK 주소: `weblink.xlink.kr` (엑스링크)
-> - 작업 권한: 마스터관리자로 연결되었습니다.
 > - 인스타그램: @xlink.kr (인증 2027-01-22까지)
 > - 페이스북: 엑스링크
-> - 이용 권한: 프리미엄 (2031-03-30까지, 1563일 남음)
 >
 > 이 계정으로 올릴까요?
 
 - `instagram.username` 앞에 `@`를 붙인다. 페이스북은 `facebook.page_name`을 보여준다.
-- 작업 권한은 `member.message`를 그대로 보여준다.
-- 이용 권한은 `premium`이 `true`면 `premium_until`과 `premium_days_left`(남은 날)를 보여주고, `false`면 "일반" 또는 "프로필 링크 인증"(`profile_link_verified`)으로 보여준다.
 - 연결 안 된 SNS는 "연결 안 됨", `ok`가 `false`면 "인증 만료 – XLINK에서 다시 연결 필요"로 표시한다.
 - `/connection`이 404면(서버가 아직 이 기능을 지원하지 않음) `/me`의 `site_url`만 보여준다.
 - 사용자가 확인한 뒤에는 같은 대화에서 다시 묻지 않는다.
-
-**이용 권한 확인 순서**: 업로드·예약·DM 설정·게시물 불러오기에 적용되는 프리미엄 여부는 서버가 아래 순서로 정한다. 날짜를 직접 계산하지 말고 응답의 `premium`을 따른다.
-1. 홈페이지 이용 기간(`date_domain`)이 남아 있으면 `insta_premium`과 상관없이 프리미엄이다. (`premium_basis`: `date_domain`)
-2. 남아 있지 않으면 인스타 프리미엄(`insta_premium`) 기간으로 확인한다. (`premium_basis`: `insta_premium`)
-3. 둘 다 없으면 일반 또는 프로필 링크 인증 회원 한도를 따른다.
 
 **하루 등록 한도**: AI로 등록할 수 있는 게시물은 일반 회원 하루 2개, 프로필 링크 인증 회원 하루 3개, 프리미엄은 제한 없음(한국 시간 0시에 다시 채워짐). `/me`의 `daily_post_remaining`이 0이면 이미지·캡션을 만들기 **전에** 알리고 멈춘다(내일 0시 이후 등록, 또는 등급 안내). 1개 남았으면 "오늘 마지막 1개"라고 알려준다. 같은 게시물을 같은 Idempotency-Key로 다시 보내는 것은 세지 않는다.
 
@@ -213,7 +197,7 @@ Path("post.json").write_text(json.dumps(post, ensure_ascii=False), encoding="utf
 `Idempotency-Key`는 게시물마다 하나 만들고(예: `winter-menu-20261210-1`), 같은 게시물을 다시 보낼 때는 같은 값을 쓴다. 그러면 네트워크 오류로 재시도해도 두 번 올라가지 않는다.
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -H "Idempotency-Key: winter-menu-20261210-1" \
      -F "data=<post.json" \
      -F photo1=@slides/slide_01.jpg -F photo2=@slides/slide_02.jpg \
@@ -225,7 +209,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 ## 6. 결과 확인
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" https://xlink.kr/api/v1/posts/<post_id>
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/posts/<post_id>
 ```
 
 `upload_state`가 `waiting`이면, 등록만 한 게시물은 사용자가 XLINK에서 업로드 버튼을 누르기를 기다리는 중이고, 예약한 게시물은 예약 시각을 기다리는 중이다. 반복해서 조회하지 말고 상태와 예약 시각만 알린다. **예약한 채널이 모두 올라가야** `uploaded`가 된다. 한 채널이라도 대기·업로드 중·오류면 `waiting`이다.
@@ -235,11 +219,11 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 **예약 내역 보기** ("예약 내역 보여줘", "예약 확인해줘"):
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" "https://xlink.kr/api/v1/posts?status=waiting&limit=20"
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" "https://xlink.kr/api/v1/posts?status=waiting&limit=20"
 ```
 
-- `status`: `waiting`(업로드 대기·오류 포함) / `uploaded`(모두 완료) / `all`(기본값). `page`, `limit`(최대 50)로 나눠 본다.
-- 관리자 화면에서 건 예약도 함께 나온다. 응답의 `reserve_used`는 지금 대기 중인 예약 수다.
+- `status`: `waiting`(예약 대기·업로드 중·오류) / `uploaded`(대상 채널 모두 완료) / `all`(기본값). `page`, `limit`(최대 50)로 나눠 본다.
+- 예약이 걸려 있는 게시물과 한 채널이라도 업로드된 게시물이 최신순으로 나온다(관리자 화면 등록 포함). 업로드가 끝난 채널은 서버가 예약 시각을 지우므로 `scheduled_at`이 비어 있다. 응답의 `reserve_used`는 지금 대기 중인 예약 수다.
 - 게시물마다 제목, 진행(2/3), 채널별 상태를 표로 보여준다. 예:
 
 | 게시물 | 인스타 | 페이스북 | 틱톡 |
@@ -266,7 +250,7 @@ XLINK에 등록한 게시물(`post_id`)에 "특정 댓글이 달리면 자동으
 ### 1) 등록 가능 여부 먼저 확인
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" "https://xlink.kr/api/v1/posts/<post_id>/dm-keywords"
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" "https://xlink.kr/api/v1/posts/<post_id>/dm-keywords"
 # 페이스북: "https://xlink.kr/api/v1/posts/<post_id>/dm-keywords?channel=facebook"
 ```
 
@@ -322,7 +306,7 @@ Path("dm.json").write_text(json.dumps(dm, ensure_ascii=False), encoding="utf-8")
 ```
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -F "data=<dm.json" \
      https://xlink.kr/api/v1/posts/<post_id>/dm-keywords
 # 캐러셀: -F photo_main=@main.jpg   /   이미지 DM: -F photo1=@a.jpg -F photo2=@b.jpg ...
@@ -341,7 +325,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 ### 1) 불러오기
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -H "Content-Type: application/json" \
      -d '{"url": "https://www.instagram.com/p/Dgx8CjLktLm/?img_index=1"}' \
      https://xlink.kr/api/v1/feeds/import
@@ -368,11 +352,11 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 
 ```bash
 # 등록 가능 여부
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" "https://xlink.kr/api/v1/contents/<content_uid>/dm-keywords"
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" "https://xlink.kr/api/v1/contents/<content_uid>/dm-keywords"
 # 페이스북: ".../contents/<content_uid>/dm-keywords?channel=facebook"
 
 # 등록 (dm.json 형식은 7번과 같음. 페이스북이면 "channel": "facebook" 포함)
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -F "data=<dm.json" \
      https://xlink.kr/api/v1/contents/<content_uid>/dm-keywords
 ```
@@ -384,7 +368,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 ### 1) 목록 먼저 보여주기
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" https://xlink.kr/api/v1/profiles
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/profiles
 ```
 
 - 수정하려는데 사용자가 번호(uid)를 말하지 않았으면, 목록을 `uid · 노출/숨김 · 스타일 · 알림글 앞부분` 형태로 보여주고 어느 프로필을 고칠지 고르게 한다. 이미지가 있으면 `images`의 주소도 함께 보여준다.
@@ -413,11 +397,11 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 
 ```bash
 # 추가
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -F "data=<profile.json" -F background_image=@bg.jpg -F profile_image=@me.jpg \
      https://xlink.kr/api/v1/profiles
 # 수정·숨김 (바꿀 값만)
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -F "data=<profile.json" \
      https://xlink.kr/api/v1/profiles/<uid>
 ```
@@ -439,9 +423,9 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 
 ```bash
 # 지금 설정 보기
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" https://xlink.kr/api/v1/seo
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/seo
 # 바꾸기 (바꿀 값만)
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -F "data=<seo.json" -F share_image=@share.jpg \
      https://xlink.kr/api/v1/seo
 ```
@@ -465,7 +449,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 ### 1) 목록 먼저 보여주기
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" https://xlink.kr/api/v1/snslinks
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/snslinks
 ```
 
 - 목록을 `순서 · uid · 노출/숨김 · 버튼 이름 · 링크 주소 · 아이콘` 형태로 보여준다. 수정·삭제할 때 사용자가 uid를 말하지 않았으면 목록에서 고르게 한다.
@@ -474,7 +458,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 ### 2) 아이콘 고르기
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" https://xlink.kr/api/v1/snslinks/icons
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/snslinks/icons
 ```
 
 - 그룹: SNS 아이콘(컬러), SNS 아이콘(흑백), 사이트 아이콘, 쇼핑몰 아이콘, 기타 아이콘. 각 아이콘에 `icon`(파일 이름), `name`, `url`이 있다.
@@ -501,16 +485,16 @@ SNS 링크는 방문자에게 바로 보이므로 보내기 전에 보여주고 
 ```bash
 # 추가 (하나)  {"title": "인스타그램", "link_url": "https://www.instagram.com/xlink_kr", "icon": "ic_instargram2.png"}
 # 추가 (여러 개, 한 번에 10개까지)  {"links": [{...}, {...}]}
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -F "data=<snslink.json" https://xlink.kr/api/v1/snslinks
 # 수정·숨김 (바꿀 값만)  {"title": "새 이름"} / {"link_url": "https://…"} / {"icon": "ic_youtube3.png"} / {"display": "hide"} / {"display": "show"}
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -F "data=<snslink.json" https://xlink.kr/api/v1/snslinks/<uid>
 # 삭제 (승인 받은 뒤에만). 서버가 DELETE 방식을 막으므로 POST …/delete 를 쓴다
-curl -sS -X POST -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -X POST -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      https://xlink.kr/api/v1/snslinks/<uid>/delete
 # 순서 바꾸기: 원하는 순서대로 uid. 빠진 버튼은 원래 순서대로 뒤에 붙는다  {"uids": [957, 954, 955]}
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" \
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" \
      -F "data=<order.json" https://xlink.kr/api/v1/snslinks/order
 ```
 
@@ -525,9 +509,9 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 ### 1) 지금 구성 먼저 보기
 
 ```bash
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" "https://xlink.kr/api/v1/blocks"
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" "https://xlink.kr/api/v1/blocks"
 # 블록 하나와 안의 항목
-curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" https://xlink.kr/api/v1/blocks/<uid>
+curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" https://xlink.kr/api/v1/blocks/<uid>
 ```
 
 - 탭별로 `순서 · uid · 종류 · 제목 · 노출/숨김 · 항목 수`를 보여준다. 고칠 블록·항목을 사용자가 uid로 말하지 않았으면 목록에서 고르게 한다.
@@ -564,7 +548,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 JSON은 Python으로 파일에 쓴다.
 
 ```bash
-H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS")
+H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY")
 # 블록 추가 {"type": "banner_txt", "title": "자주 찾는 링크", "subtitle": "", "title_display": true, "menu": "home"}
 curl -sS "${H[@]}" -F "data=<block.json" https://xlink.kr/api/v1/blocks
 # 블록 수정·숨김·탭 이동 (바꿀 값만) {"title": "…"} / {"display": "hide"} / {"menu": "tab1"}
@@ -640,7 +624,7 @@ curl -sS "${H[@]}" -F "data=<design.json" https://xlink.kr/api/v1/blocks/<uid>
 사이트에 들어오면 뜨는 팝업이다. 이벤트·공지 안내에 쓴다.
 
 ```bash
-H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS")
+H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY")
 curl -sS "${H[@]}" https://xlink.kr/api/v1/popups                 # 목록 (showing_now: 지금 보이는지)
 curl -sS "${H[@]}" https://xlink.kr/api/v1/popups/<uid>           # 하나 (내용 포함)
 # 등록 {"title": "연말 이벤트", "display": "show", "start_at": "2026-12-20 10:00", "end_at": "2026-12-31 23:59",
@@ -672,9 +656,7 @@ curl -sS -X POST "${H[@]}" https://xlink.kr/api/v1/popups/<uid>/delete
 
 | 응답 | 대응 |
 |---|---|
-| 401 | 사이트 주소 또는 AI 키가 틀렸거나 키가 발급되지 않음. `XLINK_SITE`와 `XLINK_AI_KEY`를 확인하라고 안내하고 멈춤 (재시도하지 않음) |
-| 403 `member_denied` | "권한을 확인해주세요."라고 알리고 멈춤. `XLINK_MEMBERS` 이메일이 이 사이트의 관리자인지 확인하라고 안내 (재시도하지 않음) |
-| 403 `member_required` | 키 파일에 `XLINK_MEMBERS` 한 줄을 추가하라고 안내하고 멈춤 |
+| 401 | 사이트 주소 또는 AI 키가 틀렸거나 키가 발급되지 않음. 두 환경변수를 확인하라고 안내하고 멈춤 (재시도하지 않음) |
 | 403 | 사이트에 연결된 회원 정보 없음. XLINK 고객센터 문의를 안내하고 멈춤 |
 | 413 | 용량 초과. 이미지는 품질을 낮춰 다시 저장, 영상은 사용자에게 알림 |
 | 415 | 형식 오류. 이미지를 JPG로 변환해 다시 시도 |
