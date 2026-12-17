@@ -561,7 +561,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 JSON은 Python으로 파일에 쓴다.
 
 ```bash
-H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY")
+H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS")
 # 블록 추가 {"type": "banner_txt", "title": "자주 찾는 링크", "subtitle": "", "title_display": true, "menu": "home"}
 curl -sS "${H[@]}" -F "data=<block.json" https://xlink.kr/api/v1/blocks
 # 블록 수정·숨김·탭 이동 (바꿀 값만) {"title": "…"} / {"display": "hide"} / {"menu": "tab1"}
@@ -637,7 +637,7 @@ curl -sS "${H[@]}" -F "data=<design.json" https://xlink.kr/api/v1/blocks/<uid>
 사이트에 들어오면 뜨는 팝업이다. 이벤트·공지 안내에 쓴다.
 
 ```bash
-H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY")
+H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS")
 curl -sS "${H[@]}" https://xlink.kr/api/v1/popups                 # 목록 (showing_now: 지금 보이는지)
 curl -sS "${H[@]}" https://xlink.kr/api/v1/popups/<uid>           # 하나 (내용 포함)
 # 등록 {"title": "연말 이벤트", "display": "show", "start_at": "2026-12-20 10:00", "end_at": "2026-12-31 23:59",
