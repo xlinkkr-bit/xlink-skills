@@ -122,7 +122,7 @@ curl -sS "${H[@]}" -F 'data={"restore": true}' $A/mode     # 바꾸기 전으로
 > |---|---|---|
 > | 소개 | about | 문서 |
 > | └ 오시는 길 | location | 문서 |
-> | 소식 | news | 게시판(뉴스형) |
+> | 소식 | news | 게시판(뉴스형, 글은 모달로 열림) |
 >
 > 이 메뉴로 홈페이지를 만들까요? 더 필요한 메뉴가 있으면 말씀해 주세요.
 
@@ -147,7 +147,7 @@ curl -sS "${H[@]}" -F 'data={"restore": true}' $A/mode     # 바꾸기 전으로
 #            {"name": "오시는 길", "menu_id": "location", "parent": "about"},
 #            {"name": "소식", "menu_id": "news", "type": "board", "style": "news", "recnum": 10}]}
 curl -sS "${H[@]}" -F "data=<menus.json" $A/menus
-# 수정 (바꿀 값만) {"name": "새 이름"} / {"display": "hide"} / {"style": "gall"}
+# 수정 (바꿀 값만) {"name": "새 이름"} / {"display": "hide"} / {"style": "gall"} / {"view": "modal"}
 curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 ```
 
@@ -158,6 +158,7 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 | `parent` | 2차 메뉴일 때 1차 메뉴의 `menu_id` |
 | `type` | `doc` 문서(기본) / `board` 게시판 |
 | `style` | 게시판 형태: `list` 목록, `gall` 갤러리, `news` 뉴스, `faq` 질문, `custom` 직접 꾸미기 |
+| `view` | 게시판 글을 누르면: `view` 보기 페이지로 이동(기본) / `modal` 페이지 이동 없이 모달로 열기 |
 | `recnum` | 게시판 한 쪽에 보일 글 수 1~100 |
 | `display` | `show` / `hide` |
 | `link_url` | 다른 주소로 보낼 때만. 50자 이하 |
@@ -228,7 +229,30 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 <!--{latest_empty id="news"}--><p>등록된 글이 없습니다.</p><!--{/latest_empty}-->
 ```
 
-쓸 수 있는 값: `{no}` `{subject}` `{link}` `{date}` `{hit}` `{writer}` `{notice}` `{summary}` `{image}` `{category}`
+쓸 수 있는 값: `{no}` `{subject}` `{link}` `{date}` `{hit}` `{writer}` `{notice}` `{summary}` `{image}` `{image_count}` `{category}`
+
+- `{image}`는 대표 이미지다. 관리자 화면에서 글에 올린 이미지(대표로 지정한 것 먼저)를 쓰고, 없으면 본문의 첫 이미지를 쓴다. 둘 다 없으면 `<!--{no_image}-->` 구간이 나온다.
+- `{image_count}`는 글에 올린 이미지 수다.
+- 글에 올린 이미지를 모두 보여주려면 `<!--{images}-->`를 쓴다. 안에서 `{src}`(원본), `{thumb}`(썸네일), `{num}`(순서)을 쓴다.
+
+모양은 게시판 형태가 아니라 이 안의 HTML로 정한다. 디자인에 맞춰 아래 셋 중 하나를 고쳐 쓴다.
+
+```html
+<!-- 리스트: 제목과 날짜 -->
+<ul class="latest-list"><!--{latest id="notice" count="5"}--><li><a href="{link}">{subject}</a> <span>{date}</span></li><!--{/latest}--></ul>
+
+<!-- 갤러리: 대표 이미지 카드 -->
+<ul class="latest-gall"><!--{latest id="gallery" count="8"}-->
+  <li><a href="{link}"><!--{has_image}--><img src="{image}" alt="" loading="lazy"><!--{/has_image}--><!--{no_image}--><span class="no-image"></span><!--{/no_image}--><strong>{subject}</strong></a></li>
+<!--{/latest}--></ul>
+
+<!-- 뉴스: 썸네일 + 제목 + 요약 -->
+<ul class="latest-news"><!--{latest id="news" count="3"}-->
+  <li><!--{has_image}--><img src="{image}" alt="" loading="lazy"><!--{/has_image}--><div><a href="{link}">{subject}</a><p>{summary}</p><span>{date}</span></div></li>
+<!--{/latest}--></ul>
+```
+
+링크는 항상 `{link}`를 쓴다. 그 게시판이 모달이면 같은 링크가 모달로 열린다(아래 '글을 모달로 열기').
 
 ### 게시판
 
@@ -240,7 +264,18 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 curl -sS "${H[@]}" "$A/files?name=board_news.html"     # board_list, board_gall, board_faq, board_view, board.css, category_tab_sample 도 같음
 ```
 
-받은 코드의 `<!--{board}-->`, `<!--{paging}-->`, `<!--{empty}-->`, `<!--{has_category}-->`, `<!--{category}-->` 표시와 검색 `form`은 지우지 않고 겉모양만 바꾼다. 글 보기를 그 게시판만 다르게 하려면 `custom`으로 바뀐 뒤 `{menu_id}.view.html`을 올리고, `{subject}` `{content}` `{date}` `{hit}` `{list_link}`를 쓴다.
+받은 코드의 `<!--{board}-->`, `<!--{paging}-->`, `<!--{empty}-->`, `<!--{has_category}-->`, `<!--{category}-->` 표시와 검색 `form`은 지우지 않고 겉모양만 바꾼다. 글 보기를 그 게시판만 다르게 하려면 `custom`으로 바뀐 뒤 `{menu_id}.view.html`을 올리고, `{subject}` `{content}` `{date}` `{hit}` `{list_link}`를 쓴다. 글에 올린 이미지는 `<!--{images}-->`로 넣을 수 있다.
+
+### 글을 모달로 열기
+
+메뉴의 `view`를 `modal`로 바꾸면, 그 게시판 글을 눌렀을 때 보기 페이지로 가지 않고 모달로 열린다. 게시판 목록, 최근 글, 직접 넣은 `/?doc=게시판&view=번호` 링크에 모두 적용된다. **HTML은 고치지 않는다.** 모달 화면과 동작은 서버가 붙이는 공통 파일이 맡는다.
+
+| 게시판 형태 | 모달 내용 |
+|---|---|
+| `gall` | 글에 올린 이미지를 좌우 버튼으로 넘기는 슬라이드. 아래 제목을 누르면 본문으로 넘어감 |
+| 그 밖 | 제목, 날짜, 본문 |
+
+오른쪽 위 X, Esc 키, 바깥을 누르면 닫힌다. 색은 `style.css`의 `--main` `--ink` `--sub` `--line`을 따른다. 사용자가 "갤러리를 모달로 보이게 해줘"라고 하면 메뉴 수정으로 `{"view": "modal"}`만 보내고, 바꾸기 전에 어느 게시판인지 확인받는다.
 
 ### 디자인과 글
 
