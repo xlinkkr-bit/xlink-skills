@@ -38,7 +38,7 @@ XLINK는 게시물을 연결된 모든 SNS(Instagram, Facebook, Threads, YouTube
   - 이 문서의 curl 예시에 `X-Xlink-Member`가 빠져 있어도 항상 붙인다. 셸에서는 `H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS")`로 묶어 `curl -sS "${H[@]}" …`처럼 쓰면 편하다.
 - 작업 권한: 서버가 `XLINK_MEMBERS` 이메일로 이 사이트의 관리자인지 확인한다.
   - `XLINK_MEMBERS`가 없으면 키 파일에 `XLINK_MEMBERS=내 관리자 이메일` 한 줄을 추가하라고 안내하고 멈춘다. 이메일을 추측하거나, 대화·계정 정보에서 알게 된 이메일을 대신 넣지 않는다.
-  - 맞으면 응답(`xlink-upload`는 `/connection`, `xlink-homepage`는 `/homepage`)의 `member.message`에 "마스터관리자로 연결되었습니다.", "사이트관리자로 연결되었습니다.", "도우미관리자로 연결되었습니다." 중 하나가 온다. '연동 계정 안내'에 한 줄로 함께 보여준다. 응답에 `member`가 없거나 `null`이면 이 줄은 뺀다.
+  - 맞으면 응답(`xlink-upload`는 `/connection`, `xlink-homepage`는 `/homepage`)의 `member.message`에 "마스터로 연결되었습니다.", "관리자로 연결되었습니다.", "매니저로 연결되었습니다." 중 하나가 온다. 팝업 API만은 디자이너(`helper_uid`)도 쓸 수 있어 "디자이너로 연결되었습니다."가 올 수 있다. '연동 계정 안내'에 한 줄로 함께 보여준다. 응답에 `member`가 없거나 `null`이면 이 줄은 뺀다.
   - 403 `member_denied`면 **"권한을 확인해주세요."**라고 알리고 멈춘다. 다른 이메일로 바꿔 다시 시도하지 않는다.
   - 이메일 값은 화면에 보여줄 때 앞 2글자만 남기고 가린다(예: `me***@example.com`).
 
@@ -57,7 +57,7 @@ XLINK는 게시물을 연결된 모든 SNS(Instagram, Facebook, Threads, YouTube
    XLINK_AI_KEY=발급받은키
    XLINK_MEMBERS=내관리자이메일
    ```
-   `XLINK_MEMBERS`에는 이 사이트의 마스터관리자·사이트관리자·도우미관리자 중 본인의 XLINK 관리자 이메일을 적는다. 예전에 만든 키 파일이 있으면 이 줄만 추가하면 된다. 파일은 폴더의 **맨 위(최상위)**에 둔다. 하위 폴더에 두면 찾지 않는다. 사이트를 여러 개 관리하면 같은 폴더에 `xlink.cafe.env`처럼 `xlink.<이름>.env` 파일을 사이트마다 하나씩 만들고, "카페로 올려줘"처럼 이름을 말하면 된다고 안내한다. 사용자가 이 폴더를 깃(git)으로 관리한다고 할 때만, `.gitignore` 파일 안에 `xlink.env` 한 줄을 적으라고 안내한다(`.gitignore`는 폴더가 아니라 글자 파일이다). 깃을 쓰지 않는 일반 사용자에게는 이 내용을 말하지 않는다.
+   `XLINK_MEMBERS`에는 이 사이트의 마스터(`make_uid`)·관리자(`admin_uid`)·매니저(`manager_uid`) 중 본인의 XLINK 관리자 이메일을 적는다. 예전에 만든 키 파일이 있으면 이 줄만 추가하면 된다. 파일은 폴더의 **맨 위(최상위)**에 둔다. 하위 폴더에 두면 찾지 않는다. 사이트를 여러 개 관리하면 같은 폴더에 `xlink.cafe.env`처럼 `xlink.<이름>.env` 파일을 사이트마다 하나씩 만들고, "카페로 올려줘"처럼 이름을 말하면 된다고 안내한다. 사용자가 이 폴더를 깃(git)으로 관리한다고 할 때만, `.gitignore` 파일 안에 `xlink.env` 한 줄을 적으라고 안내한다(`.gitignore`는 폴더가 아니라 글자 파일이다). 깃을 쓰지 않는 일반 사용자에게는 이 내용을 말하지 않는다.
 3. 지금 쓰는 AI가 그 폴더를 읽을 수 있게 한다. Claude 데스크톱 앱이면 대화의 + 메뉴 → "폴더 추가"로 연결하고, 터미널·편집기에서 돌아가는 AI(Claude Code, Codex, Gemini CLI, Copilot, Cursor 등)면 그 폴더를 작업 폴더로 열거나 키 파일을 작업 폴더 최상위에 둔다.
 4. xlink.kr 접속이 막히면(연결 거부, 403) AI의 인터넷 허용 설정에 `xlink.kr`을 추가하라고 안내한다. Claude 앱이면: 웹 브라우저로 claude.ai 접속 → 설정 → 기능 → "파일 생성 중 인터넷 사용" → "허용된 웹사이트". 다른 AI는 그 AI의 네트워크·인터넷 허용 설정에서 추가한다.
 
@@ -84,7 +84,7 @@ AI 키는 비밀번호와 같으니 채팅창에 붙여 넣지 말라고 꼭 함
 curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS" https://xlink.kr/api/v1/me
 ```
 
-`premium`, `reserve_limit`, `reserve_used`를 기억한다. 무료 회원은 업로드를 기다리는 예약이 최대 `reserve_limit`개다. 사용자가 다계정 업로드를 원하고 premium이면 `GET /api/v1/accounts`로 계정 목록(`account_id`)을 받아 고르게 한다.
+`premium`, `reserve_limit`, `reserve_used`를 기억한다. 무료 회원은 업로드를 기다리는 예약이 최대 `reserve_limit`개다. 다계정 업로드(다른 계정에 함께 올리기)는 지원하지 않는다. 사용자가 원하면 지원하지 않는다고 알리고, 계정 목록을 조회하거나 보여주지 않는다.
 
 ### 연동 계정 안내 (업로드·예약·DM 설정 전)
 
@@ -96,7 +96,7 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 
 > 현재 연동된 사용자 정보는 다음과 같아요.
 > - XLINK 주소: `weblink.xlink.kr` (엑스링크)
-> - 작업 권한: 마스터관리자로 연결되었습니다.
+> - 작업 권한: 마스터로 연결되었습니다.
 > - 이용 권한: 프리미엄 (2027-05-22까지, 155일 남음)
 > - 인스타그램: @xlink.kr (인증 2027-01-22까지)
 > - 페이스북: 엑스링크
@@ -128,7 +128,6 @@ curl -sS -H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY"
 | `scheduled_at` | "예약 업로드"일 때만. ISO 8601, 한국 시간(+09:00), 지금부터 5분 이후, 초는 `00`. 생략하면 등록만 되고 사용자가 XLINK에서 업로드 버튼을 눌러야 게시됨 |
 | `schedule` | 채널별 다른 시각이 필요할 때 `{"tiktok": "now", "youtube": "2026-..."}` |
 | `tiktok` | 아래 참고 |
-| `accounts` | 다계정 `account_id` 배열 (프리미엄만) |
 
 **인스타그램 해시태그 나누기**
 
@@ -193,7 +192,7 @@ for png in sorted(Path("slides").glob("*.png")):
    - 연동 계정: XLINK 주소, 인스타그램 사용자명, 페이스북 페이지명
    - 예약 시각: `2026년 12월 12일(토) 오후 12:30` 형태로, 채널별로 다르면 채널별로
    - 파일 목록(순서대로)과 캡션 전문, 채널별로 다른 캡션이 있으면 그 내용
-   - TikTok 공개 범위, 광고 표시 여부, 다계정 대상
+   - TikTok 공개 범위, 광고 표시 여부
 
 승인 후 내용이나 시각을 바꿨다면 다시 승인을 받는다. 사용자가 망설이면 예약 대신 등록(XLINK에서 직접 확인 후 업로드)을 제안한다.
 
@@ -635,7 +634,7 @@ curl -sS "${H[@]}" -F "data=<design.json" https://xlink.kr/api/v1/blocks/<uid>
 
 ## 13. 팝업 등록·수정
 
-사이트에 들어오면 뜨는 팝업이다. 이벤트·공지 안내에 쓴다.
+사이트에 들어오면 뜨는 팝업이다. 이벤트·공지 안내에 쓴다. 홈페이지 작업 중에 팝업을 부탁받아도 이 절차를 쓴다. 팝업은 마스터·관리자·매니저와 함께 **디자이너**도 등록·수정할 수 있다.
 
 ```bash
 H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS")
@@ -671,7 +670,7 @@ curl -sS -X POST "${H[@]}" https://xlink.kr/api/v1/popups/<uid>/delete
 | 응답 | 대응 |
 |---|---|
 | 401 | 사이트 주소 또는 AI 키가 틀렸거나 키가 발급되지 않음. `XLINK_SITE`와 `XLINK_AI_KEY`를 확인하라고 안내하고 멈춤 (재시도하지 않음) |
-| 403 `member_denied` | "권한을 확인해주세요."라고 알리고 멈춤. `XLINK_MEMBERS` 이메일이 이 사이트의 마스터·사이트·도우미관리자인지 확인하라고 안내 (재시도하지 않음) |
+| 403 `member_denied` | "권한을 확인해주세요."라고 알리고 멈춤. `XLINK_MEMBERS` 이메일이 이 사이트의 마스터·관리자·매니저인지 확인하라고 안내 (재시도하지 않음) |
 | 403 `member_required` | 키 파일에 `XLINK_MEMBERS` 한 줄을 추가하라고 안내하고 멈춤 |
 | 403 (그 밖) | 사이트에 연결된 회원 정보 없음. XLINK 고객센터 문의를 안내하고 멈춤 |
 | 413 | 용량 초과. 이미지는 품질을 낮춰 다시 저장, 영상은 사용자에게 알림 |
@@ -685,4 +684,4 @@ curl -sS -X POST "${H[@]}" https://xlink.kr/api/v1/popups/<uid>/delete
 
 업로드가 끝나면 마지막 한 줄로 다음에 쓸 수 있는 말을 알려준다. 예: "다음에는 '내일 12시에 예약 업로드해줘'처럼 말씀하시면 예약으로 올려 드려요."
 
-post_id, 즉시/예약 여부와 채널별 시각, 다계정 대상을 3~4줄로 보고한다.
+post_id, 즉시/예약 여부와 채널별 시각을 3~4줄로 보고한다.

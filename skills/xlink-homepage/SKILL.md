@@ -9,6 +9,8 @@ XLINK 사이트의 홈페이지 파일(HTML, CSS, JS, 이미지)을 만들어 XL
 
 사용자가 XLINK 사이트가 아닌 다른 홈페이지를 말하는 것이 분명하면 이 스킬을 쓰지 않는다.
 
+팝업 등록·수정, SNS 업로드, 프로필 링크는 이 스킬이 아니라 `xlink-upload` 스킬로 한다. 홈페이지 작업 중에 "팝업창 등록해줘"라고 해도 `xlink-upload`의 팝업 절차를 따른다(디자이너도 팝업은 쓸 수 있다). `xlink-upload`가 설치되어 있지 않으면 https://github.com/xlinkkr-bit/xlink-skills 의 `skills/xlink-upload`를 설치하라고 안내한다.
+
 - API 주소: `https://xlink.kr/api/v1`
 - 인증: 환경변수 세 개를 쓴다.
   - `XLINK_SITE`: 내 사이트 주소 (예: `myid.xlink.kr`)
@@ -32,7 +34,7 @@ XLINK 사이트의 홈페이지 파일(HTML, CSS, JS, 이미지)을 만들어 XL
   - 이 문서의 curl 예시에 `X-Xlink-Member`가 빠져 있어도 항상 붙인다. 셸에서는 `H=(-H "X-Xlink-Site: $XLINK_SITE" -H "Authorization: Bearer $XLINK_AI_KEY" -H "X-Xlink-Member: $XLINK_MEMBERS")`로 묶어 `curl -sS "${H[@]}" …`처럼 쓰면 편하다.
 - 작업 권한: 서버가 `XLINK_MEMBERS` 이메일로 이 사이트의 관리자인지 확인한다.
   - `XLINK_MEMBERS`가 없으면 키 파일에 `XLINK_MEMBERS=내 관리자 이메일` 한 줄을 추가하라고 안내하고 멈춘다. 이메일을 추측하거나, 대화·계정 정보에서 알게 된 이메일을 대신 넣지 않는다.
-  - 맞으면 응답(`xlink-upload`는 `/connection`, `xlink-homepage`는 `/homepage`)의 `member.message`에 "마스터관리자로 연결되었습니다.", "사이트관리자로 연결되었습니다.", "도우미관리자로 연결되었습니다." 중 하나가 온다. '연동 계정 안내'에 한 줄로 함께 보여준다. 응답에 `member`가 없거나 `null`이면 이 줄은 뺀다.
+  - 맞으면 응답(`xlink-upload`는 `/connection`, `xlink-homepage`는 `/homepage`)의 `member.message`에 "마스터로 연결되었습니다.", "관리자로 연결되었습니다.", "디자이너로 연결되었습니다." 중 하나가 온다. '연동 계정 안내'에 한 줄로 함께 보여준다. 응답에 `member`가 없거나 `null`이면 이 줄은 뺀다.
   - 403 `member_denied`면 **"권한을 확인해주세요."**라고 알리고 멈춘다. 다른 이메일로 바꿔 다시 시도하지 않는다.
   - 이메일 값은 화면에 보여줄 때 앞 2글자만 남기고 가린다(예: `me***@example.com`).
 
@@ -48,7 +50,7 @@ XLINK 사이트의 홈페이지 파일(HTML, CSS, JS, 이미지)을 만들어 XL
    XLINK_AI_KEY=발급받은키
    XLINK_MEMBERS=내관리자이메일
    ```
-   `XLINK_MEMBERS`에는 이 사이트의 마스터관리자·사이트관리자·도우미관리자 중 본인의 XLINK 관리자 이메일을 적는다. 예전에 만든 키 파일이 있으면 이 줄만 추가하면 된다. 파일은 폴더의 **맨 위(최상위)**에 둔다. 하위 폴더에 두면 찾지 않는다. 사이트를 여러 개 관리하면 같은 폴더에 `xlink.cafe.env`처럼 `xlink.<이름>.env` 파일을 사이트마다 하나씩 만들고, "카페로 올려줘"처럼 이름을 말하면 된다고 안내한다. 사용자가 이 폴더를 깃(git)으로 관리한다고 할 때만, `.gitignore` 파일 안에 `xlink.env` 한 줄을 적으라고 안내한다(`.gitignore`는 폴더가 아니라 글자 파일이다). 깃을 쓰지 않는 일반 사용자에게는 이 내용을 말하지 않는다.
+   `XLINK_MEMBERS`에는 이 사이트의 마스터(`make_uid`)·관리자(`admin_uid`)·디자이너(`helper_uid`) 중 본인의 XLINK 관리자 이메일을 적는다. 예전에 만든 키 파일이 있으면 이 줄만 추가하면 된다. 파일은 폴더의 **맨 위(최상위)**에 둔다. 하위 폴더에 두면 찾지 않는다. 사이트를 여러 개 관리하면 같은 폴더에 `xlink.cafe.env`처럼 `xlink.<이름>.env` 파일을 사이트마다 하나씩 만들고, "카페로 올려줘"처럼 이름을 말하면 된다고 안내한다. 사용자가 이 폴더를 깃(git)으로 관리한다고 할 때만, `.gitignore` 파일 안에 `xlink.env` 한 줄을 적으라고 안내한다(`.gitignore`는 폴더가 아니라 글자 파일이다). 깃을 쓰지 않는 일반 사용자에게는 이 내용을 말하지 않는다.
 3. 지금 쓰는 AI가 그 폴더를 읽을 수 있게 한다. Claude 데스크톱 앱이면 대화의 + 메뉴 → "폴더 추가"로 연결하고, 터미널·편집기에서 돌아가는 AI(Claude Code, Codex, Gemini CLI, Copilot, Cursor 등)면 그 폴더를 작업 폴더로 열거나 키 파일을 작업 폴더 최상위에 둔다.
 4. xlink.kr 접속이 막히면(연결 거부, 403) AI의 인터넷 허용 설정에 `xlink.kr`을 추가하라고 안내한다. Claude 앱이면: 웹 브라우저로 claude.ai 접속 → 설정 → 기능 → "파일 생성 중 인터넷 사용" → "허용된 웹사이트". 다른 AI는 그 AI의 네트워크·인터넷 허용 설정에서 추가한다.
 
@@ -85,7 +87,7 @@ curl -sS "${H[@]}" $A
 처음에 한 번, 그리고 사이트가 바뀌었을 때 이렇게 알린다.
 
 > - XLINK 주소: `myid.xlink.kr` (사이트명)
-> - 작업 권한: 마스터관리자로 연결되었습니다.
+> - 작업 권한: 마스터로 연결되었습니다.
 > - 이용 기간: 2031-03-30까지 (1563일 남음)
 
 사이트명은 `site_title`, 작업 권한은 `member.message`, 이용 기간은 `period.until`과 `period.days_left`를 쓴다.
@@ -305,7 +307,7 @@ curl -sS "${H[@]}" -F file_1=@header.html -F file_2=@footer.html -F file_3=@styl
 | 응답 | 대응 |
 |---|---|
 | 401 | 사이트 주소나 AI 키가 틀림. 키 파일을 확인하라고 안내하고 멈춤 |
-| 403 `member_denied` | "권한을 확인해주세요."라고 알리고 멈춤. `XLINK_MEMBERS` 이메일이 이 사이트의 마스터·사이트·도우미관리자인지 확인하라고 안내 (재시도하지 않음) |
+| 403 `member_denied` | "권한을 확인해주세요."라고 알리고 멈춤. `XLINK_MEMBERS` 이메일이 이 사이트의 마스터·관리자·디자이너인지 확인하라고 안내 (재시도하지 않음) |
 | 403 `member_required` | 키 파일에 `XLINK_MEMBERS` 한 줄을 추가하라고 안내하고 멈춤 |
 | 403 `homepage_expired` | 이용 기간이 끝남. `message`를 알리고 멈춤 |
 | 409 `mode_required` | 2번 안내를 하고 동의를 기다림 |
