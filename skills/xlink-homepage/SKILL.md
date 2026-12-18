@@ -156,12 +156,12 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 | `name` | 메뉴 이름. 50자 이하, 따옴표·`<>`·이모지 불가 |
 | `menu_id` | 주소와 파일 이름. 영문으로 시작, 영문·숫자·`_`만. **만든 뒤 바꿀 수 없다.** `main` `header` `footer` `board_…`는 불가 |
 | `parent` | 2차 메뉴일 때 1차 메뉴의 `menu_id` |
-| `type` | `doc` 문서(기본) / `board` 게시판 |
+| `type` | `doc` 문서(기본) / `board` 게시판 / `submenu` 2차메뉴로 이동(1차 메뉴만, 누르면 노출 중인 첫 번째 2차 메뉴로 감) / `link` 외부링크(`link_url` 주소를 새 창으로 엶) |
 | `style` | 게시판 형태: `list` 목록, `gall` 갤러리, `news` 뉴스, `faq` 질문, `custom` 직접 꾸미기 |
 | `view` | 게시판 글을 누르면: `view` 보기 페이지로 이동(기본) / `modal` 페이지 이동 없이 모달로 열기 |
 | `recnum` | 게시판 한 쪽에 보일 글 수 1~100 |
 | `display` | `show` / `hide` |
-| `link_url` | 다른 주소로 보낼 때만. 50자 이하 |
+| `link_url` | 외부링크(`type: link`)는 `https://`로 시작하는 주소가 꼭 필요하다. 50자 이하 |
 
 메뉴 삭제와 순서 바꾸기는 API에 없다. 숨기거나 관리자 화면에서 하도록 안내한다.
 
@@ -217,6 +217,10 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 ```
 
 지금 보는 메뉴에는 `active`가 들어간다.
+
+- `{link}`는 메뉴 타입에 맞는 주소가 들어간다. 2차메뉴로 이동은 첫 번째 2차 메뉴 주소, 외부링크는 `link_url`이다. 주소를 HTML에 직접 적지 않는다.
+- 외부링크는 서버가 `href="{link}"` 뒤에 `target="_blank" rel="noopener noreferrer"`를 자동으로 붙인다. 위치를 직접 정하려면 `<a href="{link}"{target}>`처럼 `{target}`을 쓴다.
+- 2차메뉴로 이동·외부링크 메뉴는 화면 파일(`{menu_id}.html`)을 만들지 않는다. 상태 응답의 `file`이 `null`이다.
 
 ### 첫 화면에 최근 글 넣기
 
