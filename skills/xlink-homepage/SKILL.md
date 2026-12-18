@@ -161,7 +161,7 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 | `view` | 게시판 글을 누르면: `view` 보기 페이지로 이동(기본) / `modal` 페이지 이동 없이 모달로 열기 |
 | `recnum` | 게시판 한 쪽에 보일 글 수 1~100 |
 | `display` | `show` / `hide` |
-| `link_url` | 외부링크(`type: link`)는 `https://`로 시작하는 주소가 꼭 필요하다. 50자 이하 |
+| `link_url` | 외부링크(`type: link`)는 `https://`로 시작하는 주소가 꼭 필요하다. 200자 이하 |
 
 메뉴 삭제와 순서 바꾸기는 API에 없다. 숨기거나 관리자 화면에서 하도록 안내한다.
 
