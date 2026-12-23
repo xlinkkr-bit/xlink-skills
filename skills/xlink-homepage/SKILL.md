@@ -156,7 +156,7 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 | `name` | 메뉴 이름. 50자 이하, 따옴표·`<>`·이모지 불가 |
 | `menu_id` | 주소와 파일 이름. 영문으로 시작, 영문·숫자·`_`만. **만든 뒤 바꿀 수 없다.** `main` `header` `footer` `board_…`는 불가 |
 | `parent` | 2차 메뉴일 때 1차 메뉴의 `menu_id` |
-| `type` | `doc` 문서(기본) / `board` 게시판 / `submenu` 2차메뉴로 이동(1차 메뉴만, 누르면 노출 중인 첫 번째 2차 메뉴로 감) / `link` 외부링크(`link_url` 주소를 새 창으로 엶) / `self` 내부링크(`link_url` 주소를 지금 창에서 엶) / `html` 독립HTML(header·footer·공통 CSS·JS 없이 따로 만든 페이지, 아래 '독립HTML' 참고) |
+| `type` | `doc` 문서(기본) / `board` 게시판 / `submenu` 2차메뉴로 이동(1차 메뉴만, 누르면 노출 중인 첫 번째 2차 메뉴로 감) / `link` 외부링크(`link_url` 주소를 새 창으로 엶) / `self` 내부링크(`link_url` 주소를 지금 창에서 엶) / `html` 독립HTML(header·footer·공통 CSS·JS 없이 따로 만든 페이지, 메뉴를 누르면 새 창으로 엶, 아래 '독립HTML' 참고) |
 | `style` | 게시판 형태: `list` 목록, `gall` 갤러리, `news` 뉴스, `faq` 질문, `custom` 직접 꾸미기 |
 | `view` | 게시판 글을 누르면: `view` 보기 페이지로 이동(기본) / `modal` 페이지 이동 없이 모달로 열기 |
 | `recnum` | 게시판 한 쪽에 보일 글 수 1~100 |
@@ -225,7 +225,7 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 
 ### 독립HTML (`type: html`)
 
-이벤트·랜딩 페이지처럼 사이트의 머리말·꼬리말과 디자인을 쓰지 않는 페이지다. 사용자가 "따로 된 페이지", "헤더 없는 페이지", "독립 페이지"를 원할 때 쓴다. 주소는 다른 메뉴와 같이 `/?doc={menu_id}`다.
+이벤트·랜딩 페이지처럼 사이트의 머리말·꼬리말과 디자인을 쓰지 않는 페이지다. 사용자가 "따로 된 페이지", "헤더 없는 페이지", "독립 페이지"를 원할 때 쓴다. 주소는 다른 메뉴와 같이 `/?doc={menu_id}`이고, 사이트 메뉴에서 누르면 **새 창**으로 열린다(서버가 `target="_blank"`를 붙인다).
 
 - 파일 세 개를 만든다: `{menu_id}.html`(전체 문서), `{menu_id}.css`, `{menu_id}.js`. `header.html`, `footer.html`, `style.css`, `script.js`는 붙지 않는다.
 - `{menu_id}.html`은 `<!DOCTYPE html>`부터 `</html>`까지 전체를 쓴다. `<head>`에 `<meta charset>`, `viewport`, `<title>`, `description`을 넣는다.
