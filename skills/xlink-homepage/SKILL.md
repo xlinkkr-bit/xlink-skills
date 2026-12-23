@@ -156,12 +156,12 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 | `name` | 메뉴 이름. 50자 이하, 따옴표·`<>`·이모지 불가 |
 | `menu_id` | 주소와 파일 이름. 영문으로 시작, 영문·숫자·`_`만. **만든 뒤 바꿀 수 없다.** `main` `header` `footer` `board_…`는 불가 |
 | `parent` | 2차 메뉴일 때 1차 메뉴의 `menu_id` |
-| `type` | `doc` 문서(기본) / `board` 게시판 / `submenu` 2차메뉴로 이동(1차 메뉴만, 누르면 노출 중인 첫 번째 2차 메뉴로 감) / `link` 외부링크(`link_url` 주소를 새 창으로 엶) |
+| `type` | `doc` 문서(기본) / `board` 게시판 / `submenu` 2차메뉴로 이동(1차 메뉴만, 누르면 노출 중인 첫 번째 2차 메뉴로 감) / `link` 외부링크(`link_url` 주소를 새 창으로 엶) / `self` 내부링크(`link_url` 주소를 지금 창에서 엶) / `html` 독립HTML(header·footer·공통 CSS·JS 없이 따로 만든 페이지, 아래 '독립HTML' 참고) |
 | `style` | 게시판 형태: `list` 목록, `gall` 갤러리, `news` 뉴스, `faq` 질문, `custom` 직접 꾸미기 |
 | `view` | 게시판 글을 누르면: `view` 보기 페이지로 이동(기본) / `modal` 페이지 이동 없이 모달로 열기 |
 | `recnum` | 게시판 한 쪽에 보일 글 수 1~100 |
 | `display` | `show` / `hide` |
-| `link_url` | 외부링크(`type: link`)는 `https://`로 시작하는 주소가 꼭 필요하다. 200자 이하 |
+| `link_url` | 외부링크(`type: link`)는 `https://`로, 내부링크(`type: self`)는 `/` 또는 `https://`로 시작하는 주소가 꼭 필요하다. 200자 이하 |
 
 메뉴 삭제와 순서 바꾸기는 API에 없다. 숨기거나 관리자 화면에서 하도록 안내한다.
 
@@ -177,8 +177,9 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 | `{menu_id}.html` | 문서 메뉴마다 하나 |
 | `style.css`, `script.js` | 모든 페이지 공통 디자인과 동작 |
 | `board_view.html` | 글 보기 화면. 필요할 때만 (없으면 기본 화면) |
+| `{menu_id}.html` + `.css` + `.js` | 독립HTML 메뉴(`type: html`)만. 상태 응답 메뉴의 `files`에 세 이름이 나온다 |
 
-이 밖의 파일 이름은 저장되지 않는다. 추가 CSS·JS 파일을 나누지 않고 `style.css`, `script.js`에 모은다. 이미 있는 파일은 `files`에 `exists: true`로 나온다.
+이 밖의 파일 이름은 저장되지 않는다. 독립HTML이 아니면 추가 CSS·JS 파일을 나누지 않고 `style.css`, `script.js`에 모은다. 이미 있는 파일은 `files`에 `exists: true`로 나온다.
 
 ### 반드시 지킬 구조
 
@@ -220,7 +221,19 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 
 - `{link}`는 메뉴 타입에 맞는 주소가 들어간다. 2차메뉴로 이동은 첫 번째 2차 메뉴 주소, 외부링크는 `link_url`이다. 주소를 HTML에 직접 적지 않는다.
 - 외부링크는 서버가 `href="{link}"` 뒤에 `target="_blank" rel="noopener noreferrer"`를 자동으로 붙인다. 위치를 직접 정하려면 `<a href="{link}"{target}>`처럼 `{target}`을 쓴다.
-- 2차메뉴로 이동·외부링크 메뉴는 화면 파일(`{menu_id}.html`)을 만들지 않는다. 상태 응답의 `file`이 `null`이다.
+- 2차메뉴로 이동·외부링크·내부링크 메뉴는 화면 파일(`{menu_id}.html`)을 만들지 않는다. 상태 응답의 `file`이 `null`이다. 내부링크는 지금 창에서 열리므로 `{target}`이 비어 있다.
+
+### 독립HTML (`type: html`)
+
+이벤트·랜딩 페이지처럼 사이트의 머리말·꼬리말과 디자인을 쓰지 않는 페이지다. 사용자가 "따로 된 페이지", "헤더 없는 페이지", "독립 페이지"를 원할 때 쓴다. 주소는 다른 메뉴와 같이 `/?doc={menu_id}`다.
+
+- 파일 세 개를 만든다: `{menu_id}.html`(전체 문서), `{menu_id}.css`, `{menu_id}.js`. `header.html`, `footer.html`, `style.css`, `script.js`는 붙지 않는다.
+- `{menu_id}.html`은 `<!DOCTYPE html>`부터 `</html>`까지 전체를 쓴다. `<head>`에 `<meta charset>`, `viewport`, `<title>`, `description`을 넣는다.
+- CSS·JS는 `<link rel="stylesheet" href="{menu_id}.css">`, `<script src="{menu_id}.js" defer></script>`처럼 이름만 쓰면 서버가 전체 주소와 새로고침용 버전을 붙인다. 빠뜨려도 파일이 있으면 자동으로 연결된다.
+- 쓸 수 있는 표시: `<!--{menu}-->`, `<!--{latest …}-->`, `{site_title}`, `{page_name}`(메뉴 이름), `{seo_description}`, `{home}`(`/_home/{계정}`). 메뉴가 필요 없으면 쓰지 않아도 된다.
+- PHP(`<?`)는 쓸 수 없고, 이미지 주소 규칙은 다른 파일과 같다.
+- `menu_id`를 `style`, `script`로 만들 수 없다(공통 파일과 이름이 겹친다).
+- 사이트에 구글 애널리틱스가 설정돼 있으면 서버가 자동으로 넣는다. 따로 넣지 않는다.
 
 ### 첫 화면에 최근 글 넣기
 
