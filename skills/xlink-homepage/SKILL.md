@@ -302,7 +302,52 @@ curl -sS "${H[@]}" "$A/files?name=board_news.html"     # board_list, board_gall,
 - 휴대폰(너비 390px)에서 가로로 넘치지 않게 하고, 작은 화면에서는 메뉴를 버튼으로 연다. 본문 글자는 16px 이상으로 한다.
 - 한글은 `word-break: keep-all`을 쓴다. 이미지에는 `alt`를 넣고, 글자와 배경의 명도 차이를 충분히 둔다.
 - `style.css` 맨 위 `:root`에 색과 글꼴을 변수로 모아, 사용자가 편집기에서 쉽게 바꾸게 한다.
-- 연락은 문의 폼 대신 전화·카카오톡·지도 링크로 만든다. API에는 폼을 받아 저장하는 기능이 없다.
+- 연락 방법은 전화·카카오톡·지도 링크를 기본으로 두고, 사용자가 문의·예약을 홈페이지에서 받고 싶다고 하면 아래 '문의·예약 폼'을 쓴다.
+
+### 문의·예약 폼 (메일로 받기)
+
+방문자가 폼을 보내면 내용이 **사이트 마스터의 관리자 이메일**로 간다. 보내는 주소는 `send@xlink.kr`이고, 본문 끝에 "답장을 누르시면 안됩니다" 안내가 자동으로 붙는다. 서버에 저장되지는 않는다.
+
+**반드시 지킬 것**
+- 폼 태그는 `<form id="xlink-form">` 이다. **id는 바꾸거나 다른 이름을 쓰지 않는다.** 이 id가 있어야 서버가 보내기 스크립트를 자동으로 붙인다.
+- 한 페이지에 폼은 하나를 기본으로 한다. 꼭 두 개가 필요하면 두 번째 폼은 id 없이 `<form data-xlink-form>`으로 쓴다.
+- `action`, `method`, `<script>`는 넣지 않는다. 보내기는 서버 공통 스크립트(`/_form/xlink_form.js`)가 한다.
+- 입력칸마다 `name`을 넣는다. `name`이 없는 칸은 보내지지 않는다. `_`로 시작하는 `name`은 쓰지 않는다(설정용).
+- 메일에 보일 항목 이름은 `<label>` 글자를 쓴다. 라벨이 없으면 `data-label="연락처"`를 넣는다. 체크박스·라디오 묶음은 `<fieldset><legend>요청 사항</legend>…</fieldset>`으로 감싼다.
+- 파일 첨부(`type="file"`)는 받을 수 없다. 넣지 않는다.
+- 꼭 받아야 하는 칸에는 `required`, 연락처는 `type="tel"`, 이메일은 `type="email"`, 예약 시간은 `type="datetime-local"`(또는 `date`·`time`)을 쓴다.
+- 개인정보(이름·연락처 등)를 받으면 폼 안에 "문의 답변을 위해 이름과 연락처를 받습니다" 같은 짧은 안내와 동의 체크박스(`required`)를 넣는다.
+
+**설정 (선택)**
+
+| 속성 | 뜻 |
+|---|---|
+| `data-subject="예약 문의"` | 메일 제목에 들어갈 폼 이름. 없으면 "홈페이지 문의" |
+| `data-success="예약 요청을 보냈습니다."` | 보낸 뒤 보일 문구 |
+| `data-redirect="/?doc=thanks"` | 보낸 뒤 이동할 사이트 안 주소 |
+
+`name`이나 라벨이 "제목"(`subject`, `title`)인 칸이 있으면 그 내용이 메일 제목 뒤에 붙는다. 결과 문구는 폼 안의 `<p data-xlink-form-msg></p>` 자리에 나온다(없으면 폼 맨 아래에 생긴다). `.xlink-form-msg.is-ok`, `.xlink-form-msg.is-error`로 꾸민다.
+
+```html
+<form id="xlink-form" data-subject="예약 문의" class="contact-form">
+  <label for="f-title">제목</label>
+  <input id="f-title" name="title" required>
+  <label for="f-when">예약 날짜와 시간</label>
+  <input id="f-when" name="when" type="datetime-local" required>
+  <label for="f-tel">연락처</label>
+  <input id="f-tel" name="phone" type="tel" required>
+  <label for="f-msg">문의 내용</label>
+  <textarea id="f-msg" name="message" rows="5"></textarea>
+  <label><input type="checkbox" name="agree" value="동의" required> 답변을 위해 연락처를 받는 데 동의합니다.</label>
+  <button type="submit">보내기</button>
+  <p data-xlink-form-msg></p>
+</form>
+```
+
+- 사용자가 받고 싶은 항목(제목·내용, 이름·연락처·예약 시간 등)을 먼저 묻고 그 칸만 만든다. 항목을 지어내 늘리지 않는다.
+- 메일은 사이트 마스터 계정의 이메일로만 간다. 다른 주소로 받고 싶다고 하면 XLINK 관리자 정보의 이메일을 바꾸라고 안내한다.
+- 독립HTML 페이지에서도 같은 방법으로 쓴다.
+- 같은 사람이 10분에 5번, 사이트 하나가 하루 100번 넘게 보내면 잠시 막힌다.
 
 ### 이미지
 
