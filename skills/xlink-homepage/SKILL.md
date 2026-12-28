@@ -1,6 +1,6 @@
 ---
 name: "xlink-homepage"
-description: "XLINK(xlink.kr) 사이트의 홈페이지를 만들거나 고쳐서 API로 올릴 때 사용. 이용 기간과 AI사이트 연동 모드를 확인하고, 메뉴를 만들고, HTML·CSS·JS·이미지를 사이트에 저장한다. '홈페이지 만들어줘', '홈페이지 코딩해줘', '홈페이지 수정해줘', '메인 화면 바꿔줘', '홈페이지 메뉴 만들어줘', '게시판 디자인 바꿔줘'에 반응."
+description: "XLINK(xlink.kr) 사이트의 홈페이지를 만들거나 고쳐서 API로 올릴 때 사용. 이용 기간과 AI사이트 연동 모드를 확인하고, 메뉴를 만들고, HTML·CSS·JS·이미지를 사이트에 저장한다. '홈페이지 만들어줘', '홈페이지 코딩해줘', '홈페이지 수정해줘', '메인 화면 바꿔줘', '홈페이지 메뉴 만들어줘', '게시판 디자인 바꿔줘', '쇼핑몰 메인·머리말 디자인해줘'에 반응."
 ---
 
 # XLINK 홈페이지 만들기
@@ -74,6 +74,8 @@ curl -sS "${H[@]}" $A
 ```
 
 `next_step` 값대로 진행한다. 순서를 건너뛰지 않는다.
+
+단, `mode.current`의 `site_type`이 `1`이거나 `pc_layout`이 `user_custom_default`면 **쇼핑몰 사이트(컨텐츠 모드)**다. 사용자가 쇼핑몰 디자인을 원하면 `next_step`과 상관없이 아래 '8. 쇼핑몰 사이트(컨텐츠 모드) 디자인'으로 간다. AI사이트 연동 모드로 바꾸자고 먼저 권하지 않는다.
 
 | `next_step` | 할 일 |
 |---|---|
@@ -398,6 +400,107 @@ curl -sS "${H[@]}" -F file_1=@header.html -F file_2=@footer.html -F file_3=@styl
 - `warnings`(아직 올리지 않은 이미지, 잘못된 게시판 ID, 빠진 메뉴 표시)를 고쳐 다시 올린다.
 - 볼 수 있으면 `https://{사이트 주소}/`와 메뉴 주소를 열어 메뉴 이름이 나오는지, `{name}` 같은 글자가 그대로 보이지 않는지 확인한다. 열 수 없으면 확인하지 못했다고 말한다.
 - 이렇게 마무리한다: 사이트 주소, 만든 페이지, 채워야 할 빈칸. "예전 화면이 보이면 Ctrl+F5를 눌러 주세요"와 "관리자 화면의 편집기에서 직접 고치거나, '메인 배너 문구 바꿔줘'처럼 말씀하시면 고쳐 드려요"를 함께 알린다.
+
+## 8. 쇼핑몰 사이트(컨텐츠 모드) 디자인
+
+쇼핑몰·디지털 마켓을 쓰는 사이트(컨텐츠 모드, `mode.current`의 `site_type`이 `1`이거나 `pc_layout`이 `user_custom_default`)는 AI 홈페이지와 방식이 다르다. **AI사이트 연동 모드로 바꾸지 않는다.** 바꾸면 쇼핑몰 첫 화면 대신 AI 홈페이지가 나온다. 사용자가 쇼핑몰을 접고 AI 홈페이지로 바꾸겠다고 분명히 말할 때만 2번으로 간다.
+
+**HTML로 만드는 것은 세 개와 CSS뿐이다.**
+
+| 파일 | 내용 |
+|---|---|
+| `header.html` | 머리말. 모든 화면(장바구니·주문 화면 포함) 위 |
+| `footer.html` | 바닥글. 모든 화면 아래 |
+| `main.html` | 첫 화면 (홈 탭) |
+| `style.css` | 디자인. 기본 화면 위에 덧입혀짐 |
+
+- 상품 목록·상세·옵션 선택·장바구니·주문·결제·마이페이지·로그인 화면은 **만들지 않는다.** 기본 화면이 그대로 나오고 `style.css`로 색·모양만 바꾼다. 사용자가 장바구니 화면을 HTML로 바꿔 달라고 하면, 결제 오류를 막으려고 CSS로만 바꿀 수 있다고 안내한다.
+- **자바스크립트는 쓰지 않는다.** `<script>`, `onclick` 같은 속성, `script.js`를 만들지 않는다. 넣어도 서버가 지운다. 펼침 메뉴·탭은 CSS(`:hover`, `:focus-within`, `<details>`)로 만든다.
+- `<!DOCTYPE>`, `<html>`, `<head>`, `<body>`는 쓰지 않는다. 바깥 틀과 기본 CSS는 서버가 붙인다.
+- 화면에 적용되려면 관리자 사이트 설정에서 **PC 헤더 타입을 `HTML`**로 바꿔야 한다. 다른 값이면 만든 파일이 있어도 기본 디자인이 나온다. 파일이 없거나 비어 있으면 그 부분만 기본 디자인이다.
+- 파일 위치는 `/_home/{계정}/shop/`이다. 지금 홈페이지 API(`/homepage/files`)로는 이 폴더에 올릴 수 없다. 파일을 만들어 사용자에게 주고, **관리자 화면의 편집기(쇼핑몰 디자인)에 붙여 넣어 저장**하라고 안내한다. 연결된 PC 폴더가 있으면 거기에 저장해 준다.
+
+**쓸 수 있는 표시**
+
+| 구분 | 표시 |
+|---|---|
+| 공통 | `{site_title}` `{logo}` `{logo_url}` `{home}` `{cart_count}` `{cart_link}` `{login_link}` `{join_link}` `{mypage_link}` `{order_link}` `{member_name}` `{cs_tel}` `{keyword}` `{year}` `{image_dir}` |
+| 버튼 (서버가 만듦) | `{search_form}` 검색창, `{search_button}` 검색 팝업, `{menu_button}` 모바일 전체 메뉴, `{logout}` 로그아웃 |
+| 회원 | `<!--{member}-->` 로그인했을 때, `<!--{guest}-->` 로그인 전, `<!--{membership}-->` 멤버십 회원 |
+| 바닥글 | `{company_info}` 사업자 정보·운영대행·고객센터·약관. 빼도 맨 아래 자동으로 붙는다 |
+| 첫 화면 | `{landing}` 기존 랜딩(프로필·배너·섹션)을 그 자리에 그대로 |
+
+검색 폼을 직접 만들 때는 `<form action="/search">`, `<input type="hidden" name="r" value="list">`, `<input name="keyword">`를 쓴다. 다른 주소로 보내는 폼은 지워진다.
+
+메뉴는 사이트 메뉴 설정(쇼핑·디지털·커뮤니티·고객센터 등)과 쇼핑몰 분류에서 자동으로 채워진다. 메뉴 이름을 HTML에 직접 적지 않는다.
+
+```html
+<!--{menu}-->
+<li class="{active}"><a href="{link}"{target}>{name}</a>
+  <!--{has_sub}--><ul><!--{sub}--><li><a href="{link}"{target}>{name}</a>
+    <!--{has_sub2}--><ul><!--{sub2}--><li><a href="{link}">{name}</a></li><!--{/sub2}--></ul><!--{/has_sub2}-->
+  </li><!--{/sub}--></ul><!--{/has_sub}-->
+</li>
+<!--{/menu}-->
+```
+
+쇼핑 메뉴의 `sub`는 쇼핑몰 1차 분류, `sub2`는 2차 분류다. 분류만 따로 쓸 때는 `<!--{shop_category}-->`(안에 `<!--{sub}-->` 2차), 디지털 상품 분류는 `<!--{market_category}-->`.
+
+상품 진열:
+
+```html
+<ul class="goods">
+<!--{goods type="best" count="8"}-->
+  <li><a href="{link}"{target}><img src="{image}" alt="" loading="lazy"><!--{soldout}--><em>품절</em><!--{/soldout}-->
+    <strong>{name}</strong><!--{has_subtitle}--><small>{subtitle}</small><!--{/has_subtitle}-->
+    <span><!--{has_discount}--><b>{discount}</b> <del>{price_original}</del><!--{/has_discount}--> {price}</span></a></li>
+  <!--{empty}--><li>준비 중입니다.</li><!--{/empty}-->
+<!--{/goods}-->
+</ul>
+```
+
+| `type` | 상품 |
+|---|---|
+| `best` | 관리자 랜딩 꾸미기 [베스트 상품]에 불러온 상품. `id="섹션번호"`로 한 섹션만 |
+| `tag` | [인기태그 상품]의 태그 하나. `tag="태그이름"` 또는 `id="태그번호"` |
+| `zone` | 쇼핑몰 > 첫 화면 노출영역. `id="영역번호"` |
+| `new` | 최근 등록순 |
+| `cat` | 분류 상품. `cat="분류코드"`, `sort="gid|new|low|high|name"` |
+
+`count`는 1~40(기본 8). 상품 값: `{link}` `{target}` `{image}` `{image_list}` `{name}` `{subtitle}` `{price}` `{price_original}` `{discount}`. 가격은 회원전용·멤버십전용 표시를 서버가 맞춘다.
+
+인기태그를 태그마다 보여줄 때는 `<!--{tags}-->`로 감싸고, 안의 `<!--{goods}-->`는 그 태그의 상품이 된다. 태그 값은 `{name}` `{id}` `{num}` `{first}`(첫 태그면 `on`).
+
+```html
+<!--{tags}--><section><h2># {name}</h2><ul><!--{goods count="4"}--><li><a href="{link}">{name} {price}</a></li><!--{/goods}--></ul></section><!--{/tags}-->
+```
+
+디지털 상품은 `<!--{contents cat="분류번호" count="8"}-->`(값 `{link}` `{image}` `{name}` `{price}`), 인기 검색어는 `<!--{keywords count="5"}--><a href="{link}">{keyword}</a><!--{/keywords}-->`.
+
+- 사용자가 어떤 상품을 보여줄지 말하지 않으면, 관리자가 이미 고른 상품(`best`, `tags`)을 먼저 쓴다. 상품 이름·가격을 HTML에 직접 적지 않는다.
+- `{landing}`을 지우면 기존 랜딩 섹션이 첫 화면에서 빠진다. 지우기 전에 사용자에게 확인한다.
+
+**기본 화면을 CSS로 꾸미기** (`style.css`)
+
+body에 `xh-html`, `#container`에 페이지 이름이 클래스로 붙는다.
+
+| 화면 | 선택자 예 |
+|---|---|
+| 상품 목록 | `#container.shop .com_prod_list`, `.com_prod_box`, `.real_price` |
+| 상품 상세·옵션 | `#container.shop.view`, `.btn_basic.primary` |
+| 장바구니·주문 | `#container.cart`, `#container.cart.cart_order`, `#container.payment` |
+| 디지털 상품 | `#container.market` |
+| 검색 결과 | `#container.search` |
+| 마이페이지·로그인 | `#container.mypage`, `#container.login`, `#container.join` |
+
+- 버튼·입력칸을 숨기거나(`display:none`) 위치를 크게 옮기지 않는다. 구매·결제 버튼이 안 보이면 주문을 못 한다. 색, 글꼴, 여백, 모서리 정도만 바꾼다.
+- 대표 색은 `:root`에 변수로 모은다.
+
+**보여주고 넘겨주기**
+
+1. 4번 '디자인과 글'의 규칙(사실을 지어내지 않기, 휴대폰 390px에서 넘치지 않기 등)을 그대로 따른다.
+2. 미리보기는 상품 표시를 예시 상품으로 채워 PC(1280px)와 휴대폰(390px)에서 확인한다.
+3. 파일 4개를 넘기며 이렇게 안내한다: "관리자 화면의 편집기에서 머리말·바닥글·메인·CSS 탭에 붙여 넣고 저장해 주세요. 사이트 설정의 PC 헤더 타입이 HTML이어야 화면에 나와요."
 
 ## 오류 처리
 
