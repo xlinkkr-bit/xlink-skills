@@ -786,13 +786,14 @@ curl -sS "${H[@]}" -F "data=<post.json" $B/<board>/posts/<uid>
 
 | `board` | 게시판 | 쓸 수 있는 값 (공통: `subject` 필수, `content`, `display` show/hide, `category`) |
 |---|---|---|
-| `site` | 사이트 게시판 | `menu_id` 필수(게시판 메뉴), `notice`(true면 위에 고정) |
+| `site` | 사이트 게시판 (홈페이지·마켓·블로그 모드만) | `menu_id` 필수(게시판 메뉴), `notice`(true면 위에 고정) |
 | `document` | 문서 게시판 | `group`(프로필 문서 블록 그룹 uid), `link_url`, 파일 `photo_main` |
 | `notice` | 공지사항 | `notice` |
 | `faq` | 자주묻는질문 | 제목은 질문, 본문은 답 |
 | `event` | 이벤트 | `start`·`end`(예: "2026-12-20 10:00"), `group`(이벤트 블록 그룹 uid), `link_url`, 파일 `photo_main` |
 
 - 처음에 `GET $B`로 게시판과 `menus`·`categories`·`groups`, `daily_board_remaining`을 본다. 0이면 글을 만들기 전에 알리고 멈춘다.
+- **프로필링크 모드(`site_mode` 0)는 사이트 메뉴와 사이트 게시판(`site`)을 쓰지 않는다.** `GET $B`의 site 항목이 `available: false`로 오고, 쓰려고 하면 409 `profile_mode`다. 이때는 게시판 메뉴를 만들자고 하지 않고, 문서·공지사항·자주묻는질문·이벤트 게시판은 쓸 수 있다고 안내한다.
 - **사이트 게시판에 쓸 메뉴가 없으면** 게시판 메뉴부터 만든다(`xlink-homepage` 스킬의 메뉴 API, `type: "board"`). 무료 회원도 게시판·2차메뉴로 이동·외부링크·내부링크·문서연결·쇼핑몰연결(마켓 모드만) 메뉴는 만들 수 있다. 프로필링크 모드는 사이트 메뉴가 없어 사이트 게시판을 쓸 수 없다. 문서 게시판에 올린 글을 메뉴에서 바로 보여주려면 그 글의 `uid`로 문서연결(`type: "linkdoc"`, `link_url`: uid) 메뉴를 만든다. 서브페이지·독립페이지 메뉴는 프리미엄 전용이다. 메뉴 이름과 ID를 보여주고 승인받은 뒤 만든다.
 - 분류(`category`)와 블록 그룹(`group`)은 `GET $B`에 있는 uid만 쓴다. 없으면 빼고, 분류를 새로 만들지는 않는다(관리자 화면에서 만든다).
 - 이미지: `image_1`~`image_10`(jpg·png·gif, 장당 3MB, PNG도 된다). 본문에 `{image_1}`처럼 적은 자리에 들어가고, 적지 않은 이미지는 본문 끝에 붙는다.
@@ -815,6 +816,7 @@ curl -sS "${H[@]}" -F "data=<post.json" $B/<board>/posts/<uid>
 | 422 | `fields`의 메시지대로 고친다. 비율이면 이미지를 4:5로 맞춤, 캡션 길이면 줄여서 **바뀐 내용을 보여주고 다시 승인받음**, 예약 한도면 예약 대신 등록만 할지(XLINK에서 직접 업로드) 물음 |
 | 429 `daily_limit` | 오늘 AI 등록 한도를 다 씀. 재시도하지 말고 `message`와 `resets_at`(다시 채워지는 시각)을 알린다. SNS 게시물이면 예약 업로드도 1개로 센다는 점, 프로필 링크 인증(하루 3개)·프리미엄(제한 없음) 안내. 게시판 글(14번)이면 일반 5개·인증 10개·사이트 프리미엄 제한 없음 |
 | 403 `premium_required` | 서브페이지·독립페이지 메뉴는 프리미엄 전용. 게시판 메뉴(`type: board`)로 만들지 묻는다 |
+| 409 `profile_mode` | 프로필링크 모드는 사이트 메뉴·사이트 게시판을 쓰지 않는다. 다른 게시판(문서·공지·FAQ·이벤트)은 된다고 안내 |
 | 404 `post_not_found` / `board_not_found` | 글 번호나 게시판 이름을 `GET /boards`, 글 목록으로 다시 확인 |
 | 429 | `rate_limited`면 1분 기다린 뒤 한 번만 재시도. `too_many_failures`면 재시도하지 말고 키 확인을 안내. `cooldown`(프로필·SNS 링크·블록·SEO)이면 `retry_after` 초를 알리고 기다리게 함 |
 | 5xx·연결 오류 | 같은 Idempotency-Key로 한 번만 재시도. 또 실패하면 보고 |
