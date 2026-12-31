@@ -161,7 +161,7 @@ curl -sS "${H[@]}" -F 'data={"restore": true}' $A/mode     # 바꾸기 전으로
 
 | 업종 | 추천 예 |
 |---|---|
-| 카페·음식점 | 소개, 메뉴, 오시는 길, 소식(게시판 news) |
+| 카페·음식점 | 소개, 메뉴, 오시는 길, 소식(게시판 news 또는 blog) |
 | 회사 | 회사소개, 사업분야, 포트폴리오(게시판 gall), 공지사항(게시판 list), 문의 |
 | 병원·학원 | 소개, 진료·수업 안내, 오시는 길, 공지사항(게시판 list), 자주 묻는 질문(게시판 faq) |
 
@@ -182,7 +182,7 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 | `menu_id` | 주소와 파일 이름. 영문으로 시작, 영문·숫자·`_`만. **만든 뒤 바꿀 수 없다.** `main` `header` `footer` `board_…`는 불가 |
 | `parent` | 2차 메뉴일 때 1차 메뉴의 `menu_id` |
 | `type` | `doc` 서브페이지(기본) / `board` 게시판 / `submenu` 2차메뉴로 이동(1차 메뉴만, 누르면 노출 중인 첫 번째 2차 메뉴로 감) / `link` 외부링크(`link_url` 주소를 새 창으로 엶) / `self` 내부링크(`link_url` 주소를 지금 창에서 엶) / `html` 독립HTML(header·footer·공통 CSS·JS 없이 따로 만든 페이지, 메뉴를 누르면 새 창으로 엶, 아래 '독립HTML' 참고) / `linkdoc` 문서연결(문서 게시판에 등록된 글을 그 메뉴에서 바로 보여줌, `link_url`에 문서 uid) / `shop` 쇼핑몰연결(쇼핑몰 분류 목록을 보여줌, `link_url`에 분류 cat, **마켓 모드에서만**) |
-| `style` | 게시판 형태: `list` 목록, `gall` 갤러리, `news` 뉴스, `faq` 질문, `custom` 직접 꾸미기 |
+| `style` | 게시판 형태: `list` 목록, `gall` 갤러리, `news` 뉴스, `blog` 블로그형, `faq` 질문, `custom` 직접 꾸미기 |
 | `view` | 게시판 글을 누르면: `view` 보기 페이지로 이동(기본) / `modal` 페이지 이동 없이 모달로 열기 |
 | `recnum` | 게시판 한 쪽에 보일 글 수 1~100 |
 | `display` | `show` / `hide` |
@@ -300,12 +300,12 @@ curl -sS "${H[@]}" -F "data=<menu.json" $A/menus/<uid>
 
 ### 게시판
 
-`list` `gall` `news` `faq`는 기본 화면이 자동으로 나온다. **따로 만들 필요가 없다.** `style.css`의 글꼴과 색만 어울리게 맞춘다.
+`list` `gall` `news` `blog` `faq`는 기본 화면이 자동으로 나온다. **따로 만들 필요가 없다.** `style.css`의 글꼴과 색만 어울리게 맞춘다.
 
 사용자가 게시판 디자인을 바꿔 달라고 할 때만, 기본 화면을 받아서 고친 뒤 `{menu_id}.html`로 올린다. 그러면 그 게시판은 `custom`으로 바뀐다.
 
 ```bash
-curl -sS "${H[@]}" "$A/files?name=board_news.html"     # board_list, board_gall, board_faq, board_view, board.css, category_tab_sample 도 같음
+curl -sS "${H[@]}" "$A/files?name=board_news.html"     # board_list, board_gall, board_blog, board_faq, board_view, board.css, category_tab_sample 도 같음
 ```
 
 받은 코드의 `<!--{board}-->`, `<!--{paging}-->`, `<!--{empty}-->`, `<!--{has_category}-->`, `<!--{category}-->` 표시와 검색 `form`은 지우지 않고 겉모양만 바꾼다. 글 보기를 그 게시판만 다르게 하려면 `custom`으로 바뀐 뒤 `{menu_id}.view.html`을 올리고, `{subject}` `{content}` `{date}` `{hit}` `{list_link}`를 쓴다. 글에 올린 이미지는 `<!--{images}-->`로 넣을 수 있다.
